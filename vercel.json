@@ -3,103 +3,103 @@
   "rewrites": [
     {
       "source": "/shutaf",
-      "destination": "https://roam-server.shaharsolutions.com/shutaf"
+      "destination": "https://server.shaharsolutions.com/shutaf"
     },
     {
       "source": "/shutaf/",
-      "destination": "https://roam-server.shaharsolutions.com/shutaf/"
+      "destination": "https://server.shaharsolutions.com/shutaf/"
     },
     {
       "source": "/shutaf/system/",
-      "destination": "https://roam-server.shaharsolutions.com/shutaf/system/"
+      "destination": "https://server.shaharsolutions.com/shutaf/system/"
     },
     {
       "source": "/shutaf/website/",
-      "destination": "https://roam-server.shaharsolutions.com/shutaf/website/"
+      "destination": "https://server.shaharsolutions.com/shutaf/website/"
     },
     {
       "source": "/shutaf/website/system/",
-      "destination": "https://roam-server.shaharsolutions.com/shutaf/website/system/"
+      "destination": "https://server.shaharsolutions.com/shutaf/website/system/"
     },
     {
       "source": "/shutaf/:path*",
-      "destination": "https://roam-server.shaharsolutions.com/shutaf/:path*"
+      "destination": "https://server.shaharsolutions.com/shutaf/:path*"
     },
     {
       "source": "/baderech",
-      "destination": "https://roam-server.shaharsolutions.com/baderech/"
+      "destination": "https://server.shaharsolutions.com/baderech/"
     },
     {
       "source": "/baderech/",
-      "destination": "https://roam-server.shaharsolutions.com/baderech/"
+      "destination": "https://server.shaharsolutions.com/baderech/"
     },
     {
       "source": "/baderech/:path*",
-      "destination": "https://roam-server.shaharsolutions.com/baderech/:path*"
+      "destination": "https://server.shaharsolutions.com/baderech/:path*"
     },
     {
       "source": "/roam-staging",
-      "destination": "https://roam-server.shaharsolutions.com/roam-staging/"
+      "destination": "https://server.shaharsolutions.com/roam-staging/"
     },
     {
       "source": "/roam-staging/",
-      "destination": "https://roam-server.shaharsolutions.com/roam-staging/"
+      "destination": "https://server.shaharsolutions.com/roam-staging/"
     },
     {
       "source": "/roam-staging/:path*",
-      "destination": "https://roam-server.shaharsolutions.com/roam-staging/:path*"
+      "destination": "https://server.shaharsolutions.com/roam-staging/:path*"
     },
     {
       "source": "/roam",
-      "destination": "https://roam-server.shaharsolutions.com/roam/"
+      "destination": "https://server.shaharsolutions.com/roam/"
     },
     {
       "source": "/roam/",
-      "destination": "https://roam-server.shaharsolutions.com/roam/"
+      "destination": "https://server.shaharsolutions.com/roam/"
     },
     {
       "source": "/roam/beta-apply/",
-      "destination": "https://roam-server.shaharsolutions.com/roam/beta-apply/index.html"
+      "destination": "https://server.shaharsolutions.com/roam/beta-apply/index.html"
     },
     {
       "source": "/roam/:path*",
-      "destination": "https://roam-server.shaharsolutions.com/roam/:path*"
+      "destination": "https://server.shaharsolutions.com/roam/:path*"
     },
     {
       "source": "/finance",
-      "destination": "https://roam-server.shaharsolutions.com/finance"
+      "destination": "https://server.shaharsolutions.com/finance"
     },
     {
       "source": "/finance/",
-      "destination": "https://roam-server.shaharsolutions.com/finance/"
+      "destination": "https://server.shaharsolutions.com/finance/"
     },
     {
       "source": "/finance/:path*",
-      "destination": "https://roam-server.shaharsolutions.com/finance/:path*"
+      "destination": "https://server.shaharsolutions.com/finance/:path*"
     },
     {
       "source": "/codeclub/management",
-      "destination": "https://roam-server.shaharsolutions.com/codeclub/management/"
+      "destination": "https://server.shaharsolutions.com/codeclub/management/"
     },
     {
       "source": "/codeclub/management/",
-      "destination": "https://roam-server.shaharsolutions.com/codeclub/management/"
+      "destination": "https://server.shaharsolutions.com/codeclub/management/"
     },
     {
       "source": "/codeclub/management/:path*",
-      "destination": "https://roam-server.shaharsolutions.com/codeclub/management/:path*"
+      "destination": "https://server.shaharsolutions.com/codeclub/management/:path*"
     },
     {
       "source": "/shithead",
-      "destination": "https://roam-server.shaharsolutions.com/shithead/"
+      "destination": "https://server.shaharsolutions.com/shithead/"
     },
     {
       "source": "/shithead/",
-      "destination": "https://roam-server.shaharsolutions.com/shithead/"
+      "destination": "https://server.shaharsolutions.com/shithead/"
     },
     {
       "source": "/shithead/:path*",
-      "destination": "https://roam-server.shaharsolutions.com/shithead/:path*"
+      "destination": "https://server.shaharsolutions.com/shithead/:path*"
     },
     {
       "source": "/zamirdogs",
