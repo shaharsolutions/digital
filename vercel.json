@@ -102,6 +102,18 @@
       "destination": "https://server.shaharsolutions.com/shithead/:path*"
     },
     {
+      "source": "/cheerscrm",
+      "destination": "https://cheers-crm.vercel.app/cheerscrm"
+    },
+    {
+      "source": "/cheerscrm/",
+      "destination": "https://cheers-crm.vercel.app/cheerscrm"
+    },
+    {
+      "source": "/cheerscrm/:path*",
+      "destination": "https://cheers-crm.vercel.app/cheerscrm/:path*"
+    },
+    {
       "source": "/zamirdogs",
       "destination": "/zamirdogs/index.html"
     }
