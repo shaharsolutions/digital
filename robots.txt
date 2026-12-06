@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.shaharsolutions.com/sitemap.xml
+Sitemap: https://shaharsolutions.com/sitemap.xml
+Sitemap: https://shaharsolutions.com/shutaf/sitemap.xml
