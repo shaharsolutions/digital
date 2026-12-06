@@ -110,6 +110,10 @@
       "destination": "https://server.shaharsolutions.com/shithead/"
     },
     {
+      "source": "/shithead/play/",
+      "destination": "https://server.shaharsolutions.com/shithead/play"
+    },
+    {
       "source": "/shithead/:path*",
       "destination": "https://server.shaharsolutions.com/shithead/:path*"
     },
