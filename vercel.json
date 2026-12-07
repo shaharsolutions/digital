@@ -114,6 +114,10 @@
       "destination": "https://server.shaharsolutions.com/shithead/play"
     },
     {
+      "source": "/shithead/rules/",
+      "destination": "https://server.shaharsolutions.com/shithead/rules"
+    },
+    {
       "source": "/shithead/:path*",
       "destination": "https://server.shaharsolutions.com/shithead/:path*"
     },
