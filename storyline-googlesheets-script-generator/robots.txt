@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://www.shaharsolutions.com/storyline-googlesheets-script-generator/sitemap.xml
+Sitemap: https://shaharsolutions.com/storyline-googlesheets-script-generator/sitemap.xml
