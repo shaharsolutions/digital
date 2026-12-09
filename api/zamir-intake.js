@@ -119,7 +119,8 @@ function createZamirHandler({
         }
         if (reply.status !== 200 || !reply.data) throw new Error('Page unavailable');
         const configuration = JSON.stringify({...reply.data, hosted: true, uploadUrl: relayUrl}).replace(/</g, '\\u003c');
-        return sendPage(200, TEMPLATE.replace('/* FORM_CONFIGURATION */ null', () => configuration));
+        return sendPage(200, TEMPLATE.replace('href="./favicon.png"', 'href="/zamirdogs/favicon.png"')
+          .replace('/* FORM_CONFIGURATION */ null', () => configuration));
       }
       if (req.method !== 'POST') return res.status(405).end();
       if (!session) return res.status(401).json({error: 'הכניסה לצוות נדרשת. רעננו את הדף כדי להתחבר.'});

@@ -153,11 +153,16 @@
       "source": "/zamirdogs/",
       "destination": "/zamirdogs",
       "permanent": false
+    },
+    {
+      "source": "/zamirdogs/index.html",
+      "destination": "/zamirdogs",
+      "permanent": false
     }
   ],
   "headers": [
     {
-      "source": "/zamirdogs/index.html",
+      "source": "/zamirdogs/notice.html",
       "headers": [
         {
           "key": "Content-Security-Policy",
