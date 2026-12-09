@@ -438,8 +438,9 @@
         control.addEventListener('input', () => control.setCustomValidity(''));
       }
       field.append(prompt, control);
-      if (help || phone) {
-        const details = node('p', help || phone.message, 'help');
+      const hint = help || (name !== 'question-19' ? phone?.message : '');
+      if (hint) {
+        const details = node('p', hint, 'help');
         details.id = name + '-help';
         control.setAttribute('aria-describedby', details.id);
         field.append(details);
