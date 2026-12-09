@@ -132,6 +132,10 @@
     {
       "source": "/cheerscrm/:path*",
       "destination": "https://cheers-crm.vercel.app/cheerscrm/:path*"
+    },
+    {
+      "source": "/zamirdogs",
+      "destination": "/api/zamir-intake"
     }
   ],
   "redirects": [
@@ -149,16 +153,11 @@
       "source": "/zamirdogs/",
       "destination": "/zamirdogs",
       "permanent": false
-    },
-    {
-      "source": "/zamirdogs",
-      "destination": "https://script.google.com/macros/s/AKfycbzBGmoRP_Ftlj7cH2lr1bn9dDF_z7nfJ0YfiIsaVZCBJkdHhuOFwt-8xh5LYk6qFsN-hw/exec",
-      "permanent": false
     }
   ],
   "headers": [
     {
-      "source": "/zamirdogs/:path*",
+      "source": "/zamirdogs/index.html",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -170,5 +169,11 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/zamir-intake.js": {
+      "maxDuration": 60,
+      "includeFiles": "api/_lib/zamir-intake-template.html"
+    }
+  }
 }
