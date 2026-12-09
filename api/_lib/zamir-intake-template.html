@@ -438,7 +438,8 @@
         control.addEventListener('input', () => control.setCustomValidity(''));
       }
       field.append(prompt, control);
-      const hint = help || (name !== 'question-19' ? phone?.message : '');
+      const hideHint = ['question-19', 'question-26', 'question-29'].includes(name);
+      const hint = hideHint ? '' : help || phone?.message;
       if (hint) {
         const details = node('p', hint, 'help');
         details.id = name + '-help';
