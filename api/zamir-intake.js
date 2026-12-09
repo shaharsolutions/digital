@@ -76,7 +76,11 @@ function createZamirHandler({
     };
 
     if (req.headers.host !== allowedHost) return redirect(origin + FORM_PATH);
-    if (req.method === 'POST' && req.headers.origin !== origin) {
+    const requestOrigin = req.headers.origin;
+    // A browser can omit Origin on same-origin submissions under a strict referrer policy.
+    const sameOrigin = requestOrigin === origin ||
+      ((!requestOrigin || requestOrigin === 'null') && req.headers['sec-fetch-site'] === 'same-origin');
+    if (req.method === 'POST' && !sameOrigin) {
       return res.status(403).json({error: 'הגישה לצוות פנסיון זמיר בלבד.'});
     }
     try {
@@ -118,6 +122,7 @@ function createZamirHandler({
           return signIn();
         }
         if (reply.status !== 200 || !reply.data) throw new Error('Page unavailable');
+        res.setHeader('Referrer-Policy', 'same-origin');
         const configuration = JSON.stringify({...reply.data, hosted: true, uploadUrl: relayUrl}).replace(/</g, '\\u003c');
         return sendPage(200, TEMPLATE.replace('href="./favicon.png"', 'href="/zamirdogs/favicon.png"')
           .replace('/* FORM_CONFIGURATION */ null', () => configuration));
