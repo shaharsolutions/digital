@@ -22,7 +22,39 @@ function secureCookie(name, value, maxAge) {
   return name + '=' + value + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + maxAge;
 }
 
-function page(title, text, signIn, origin) {
+const SIGN_IN_SCRIPT = `<script>
+  const link = document.getElementById('google-sign-in');
+  const status = document.getElementById('sign-in-status');
+  let generation = 0;
+  link.addEventListener('click', event => {
+    const url = new URL(link.href);
+    url.searchParams.set('window', '1');
+    const popup = window.open(url, 'zamir-google-sign-in', 'popup,width=540,height=700');
+    if (!popup) return;
+    event.preventDefault();
+    const active = ++generation;
+    const deadline = Date.now() + 5 * 60 * 1000;
+    status.textContent = 'לאחר האימות בחלון שנפתח, הטופס יוצג כאן.';
+    async function check() {
+      if (generation !== active) return;
+      if (Date.now() > deadline) {
+        status.textContent = 'אפשר לפתוח שוב את חלון הכניסה.';
+        return;
+      }
+      try {
+        const response = await fetch('/zamirdogs?session=check', {cache: 'no-store'});
+        if (response.ok && (await response.json()).signedIn) {
+          window.location.replace('/zamirdogs');
+          return;
+        }
+      } catch (_) {}
+      setTimeout(check, 1700);
+    }
+    check();
+  });
+</script>`;
+
+function page(title, text, signIn, origin, footer = '') {
   return `<!doctype html>
 <html lang="he" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,8 +74,9 @@ function page(title, text, signIn, origin) {
   a:focus-visible{outline:3px solid #639777;outline-offset:3px}
 </style></head>
 <body><main><header><p>פנסיון משפחתי זמיר</p><h1>${title}</h1></header>
-<section><p>${text}</p>${signIn ? `<a href="${origin}${FORM_PATH}?session=start">כניסה עם חשבון Google</a>` : ''}</section>
-</main></body></html>`;
+<section><p>${text}</p>${signIn ? `<a id="google-sign-in" href="${origin}${FORM_PATH}?session=start">כניסה עם חשבון Google</a>
+<p id="sign-in-status" role="status" style="margin:12px 0 0"></p>` : ''}${footer}</section>
+</main>${signIn ? SIGN_IN_SCRIPT : ''}</body></html>`;
 }
 
 function createZamirHandler({
@@ -84,18 +117,21 @@ function createZamirHandler({
       return res.status(403).json({error: 'הגישה לצוות פנסיון זמיר בלבד.'});
     }
     try {
+      if (req.method === 'GET' && action === 'check') return res.status(200).json({signedIn: Boolean(session)});
       if (req.method === 'GET' && action === 'start') {
         if (!validRelay) return sendPage(503, page('הקליטה אינה זמינה כעת', 'נסו לפתוח את הטופס שוב בעוד רגע.', false, origin));
         const verifier = crypto.randomBytes(32).toString('hex');
         const challenge = crypto.createHash('sha256').update(verifier).digest('hex');
-        res.setHeader('Set-Cookie', secureCookie(LOGIN_COOKIE, verifier, 600));
+        res.setHeader('Set-Cookie', secureCookie(LOGIN_COOKIE, (req.query.window === '1' ? 'p' : 't') + verifier, 600));
         const link = new URL(loginUrl);
         link.search = new URLSearchParams({site: 'signin', challenge});
         return redirect(link.href);
       }
       if (req.method === 'GET' && action === 'return') {
         const code = req.query?.code;
-        const verifier = getCookie(req, LOGIN_COOKIE);
+        const pendingLogin = getCookie(req, LOGIN_COOKIE);
+        const popup = pendingLogin.startsWith('p');
+        const verifier = pendingLogin.replace(/^[pt]/, '');
         const clearLogin = secureCookie(LOGIN_COOKIE, '', 0);
         res.setHeader('Set-Cookie', clearLogin);
         if (typeof code !== 'string' || !/^[a-f0-9]{64}$/.test(code) || !/^[a-f0-9]{64}$/.test(verifier)) {
@@ -106,6 +142,10 @@ function createZamirHandler({
         if (reply.status === 200 && /^[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(value || '') &&
             Number.isSafeInteger(maxAge) && maxAge > 0 && maxAge <= 14400) {
           res.setHeader('Set-Cookie', [clearLogin, secureCookie(SESSION_COOKIE, value, maxAge)]);
+          if (popup) {
+            const footer = '<a href="/zamirdogs">פתיחת טופס הקליטה</a><script>window.close()</script>';
+            return sendPage(200, page('החשבון אומת', 'טופס הקליטה זמין באתר פנסיון זמיר.', false, origin, footer));
+          }
           return redirect(FORM_PATH);
         }
         return sendPage(401, page('הכניסה לא הושלמה', 'אישור הכניסה פג או שהחשבון אינו מורשה.', true, origin));
