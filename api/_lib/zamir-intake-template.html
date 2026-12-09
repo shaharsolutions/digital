@@ -147,6 +147,7 @@
     <section id="success" class="card" hidden>
       <h2 tabindex="-1">הקליטה נשמרה</h2>
       <p>מועד השליחה <bdi id="received-at"></bdi></p>
+      <p id="mail-result" hidden>אישור יישלח במייל לצוות הפנסיון בדקות הקרובות.</p>
       <p id="review" hidden>הקליטה נשמרה וממתינה לבדיקת השיוך במאגר.</p>
       <div class="result-links">
         <a id="record-link" target="_blank" rel="noopener" hidden>פתיחת הרשומה</a>
@@ -182,7 +183,7 @@
     </section>
     <section class="card" id="signed-card" hidden>
       <h2 id="signed-heading" tabindex="-1">החתימה נקלטה</h2>
-      <p>אפשר להחזיר את המכשיר לצוות הפנסיון.</p>
+      <p>החזירו את המכשיר לצוות הפנסיון להשלמת השמירה.</p>
     </section>
     <div class="actions handoff-return" id="staff-return" hidden>
       <button type="button" class="primary" id="resume-staff">חזרה לצוות</button>
@@ -503,7 +504,8 @@
 
     function updateSignedState() {
       byId('sign-status').hidden = !signature;
-      if (signature) byId('sign-status').textContent = 'נחתם על ידי ' + signature.name;
+      if (signature) byId('sign-status').textContent = 'נחתם על ידי ' + signature.name +
+        '. לחצו על ״שמירת קליטה״ כדי לעדכן את הגיליון ולשלוח אישור במייל.';
       byId('handoff-button').textContent = signature ? 'חתימה מחדש' : 'מסירת המכשיר לחתימה';
       byId('handoff-button').className = signature ? 'secondary' : 'primary';
       byId('handoff-button').hidden = retrySaving;
@@ -620,6 +622,7 @@
       }
       form.reset();
       byId('received-at').textContent = result.timestamp;
+      byId('mail-result').hidden = config.trial;
       byId('review').hidden = !result.review;
       byId('section-links').hidden = form.hidden = true;
       byId('success').hidden = false;
