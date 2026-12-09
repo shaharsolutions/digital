@@ -101,12 +101,8 @@
     .summary dt { color: var(--muted); font-size: .92rem; }
     .summary dd { margin: 4px 0 0; font-weight: 700; white-space: pre-line; text-align: right; }
     #handoff .card, #success { margin-block-start: 14px; }
-    #pin-form { display: grid; max-width: 330px; margin-block-start: 14px; }
-    #pin-setup { margin-block-start: 16px; }
-    #pin-setup-form { max-width: 330px; }
-    #pin-setup-form label { display: block; margin-block-start: 12px; }
-    .quiet { margin-block-start: 18px; color: var(--muted); }
-    .quiet summary { min-height: 44px; display: list-item; align-content: center; width: fit-content; cursor: pointer; }
+    .handoff-return { margin-block: 16px; }
+    .handoff-return summary { min-height: 44px; align-content: center; width: fit-content; cursor: pointer; color: var(--muted); }
     .result-links { display: flex; gap: 8px 18px; flex-wrap: wrap; }
     .result-links a, dialog a { color: var(--brand); display: inline-flex; align-items: center; min-height: 44px; }
     dialog { width: min(94vw, 740px); max-height: 90vh; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); padding: 16px; }
@@ -136,19 +132,6 @@
       <p>לשימוש צוות הפנסיון</p>
     </header>
     <p class="trial" id="trial-message" hidden></p>
-    <section id="pin-setup" class="card" aria-labelledby="pin-setup-title" hidden>
-      <h2 id="pin-setup-title">הגדרת קוד צוות</h2>
-      <p>הקוד ישמש לחזרה למסך הצוות אחרי שהלקוח חותם. ההגדרה חד־פעמית לחשבון.</p>
-      <form id="pin-setup-form" autocomplete="off">
-        <label for="new-pin">קוד צוות חדש</label>
-        <input id="new-pin" class="control" type="password" inputmode="numeric" dir="ltr" pattern="[0-9]{6,12}" maxlength="12" autocomplete="new-password" required aria-describedby="new-pin-hint">
-        <p id="new-pin-hint" class="help">6 עד 12 ספרות.</p>
-        <label for="repeat-pin">הקלדת הקוד מחדש</label>
-        <input id="repeat-pin" class="control" type="password" inputmode="numeric" dir="ltr" pattern="[0-9]{6,12}" maxlength="12" autocomplete="new-password" required>
-        <p id="pin-setup-error" class="status" role="alert"></p>
-        <div class="actions"><button type="submit" class="primary" id="set-pin-button">שמירת קוד והמשך לטופס</button></div>
-      </form>
-    </section>
     <nav id="section-links" aria-label="חלקי הטופס"></nav>
     <form id="intake" novalidate autocomplete="off">
       <fieldset id="staff-fields" aria-label="פרטי הקליטה"></fieldset>
@@ -201,15 +184,14 @@
       <h2 id="signed-heading" tabindex="-1">החתימה נקלטה</h2>
       <p>אפשר להחזיר את המכשיר לצוות הפנסיון.</p>
     </section>
-    <details class="quiet" id="staff-return">
-      <summary>חזרה לצוות</summary>
-      <form id="pin-form" autocomplete="off">
-        <label for="pin">קוד צוות</label>
-        <input class="control" id="pin" type="password" inputmode="numeric" dir="ltr" pattern="[0-9]{6,12}" maxlength="12" required>
-        <p id="pin-error" class="status" role="alert"></p>
-        <div class="actions"><button type="submit" class="secondary" id="unlock-staff">חזרה לקליטה</button></div>
-      </form>
+    <div class="actions handoff-return" id="staff-return" hidden>
+      <button type="button" class="primary" id="resume-staff">חזרה לצוות</button>
+    </div>
+    <details class="handoff-return" id="staff-cancel">
+      <summary>פעולות לצוות</summary>
+      <button type="button" class="secondary" id="cancel-signature">ביטול וחזרה לקליטה</button>
     </details>
+    <p id="return-error" class="status" role="alert"></p>
   </main>
   <dialog id="file-dialog" aria-labelledby="file-heading">
     <h2 id="file-heading">תצוגת קובץ</h2>
@@ -261,7 +243,7 @@
       const preview = {
         beginZamirSigning: () => ({agreement: config.agreement, summary: customerSummary()}),
         sealZamirSignature: () => ({ok: true}),
-        unlockZamirStaff: pin => pin === '123456' ? {ok: true} : {error: 'קוד הצוות שגוי.'},
+        resumeZamirStaff: () => ({ok: true}),
         uploadZamirInternalFile: () => ({reference: 'preview'}),
         submitZamirInternalIntake: () => ({ok: true, timestamp: new Intl.DateTimeFormat('en-GB', {
           timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short'
@@ -537,7 +519,10 @@
       handoff.hidden = false;
       byId('sign-card').hidden = false;
       byId('signed-card').hidden = true;
-      byId('staff-return').open = false;
+      byId('staff-return').hidden = true;
+      byId('staff-cancel').hidden = false;
+      byId('staff-cancel').open = false;
+      byId('return-error').textContent = '';
       byId('sign-heading').textContent = 'הסכם קבלת אורחים';
       byId('sign-intro').hidden = false;
       byId('sign-intro').textContent = 'קראו את ההסכם וחתמו בתחתית העמוד.';
@@ -644,54 +629,22 @@
       byId('preview-content').replaceChildren();
       byId('open-file').removeAttribute('href');
     });
-    byId('pin-setup-form').addEventListener('submit', async event => {
-      event.preventDefault();
+    async function returnToStaff(event) {
       if (busy) return;
-      const pin = byId('new-pin');
-      const repeat = byId('repeat-pin');
-      const error = byId('pin-setup-error');
-      if (pin.value !== repeat.value) {
-        error.textContent = 'הקודים אינם זהים.';
-        repeat.focus();
-        return;
-      }
-      const save = byId('set-pin-button');
-      busy = save.disabled = true;
+      const button = event.currentTarget;
+      const error = byId('return-error');
+      busy = button.disabled = true;
       error.textContent = '';
       try {
-        const result = await rpc('setZamirPersonalPin', pin.value);
+        const result = await rpc('resumeZamirStaff');
         if (result.error) {
           error.textContent = result.error;
-          return;
-        }
-        byId('pin-setup-form').reset();
-        byId('pin-setup').hidden = true;
-        byId('section-links').hidden = form.hidden = false;
-        fields.querySelector('input').focus();
-      } catch (_) {
-        error.textContent = 'לא ניתן לשמור את הקוד כרגע. נסו שוב.';
-      } finally {
-        busy = save.disabled = false;
-      }
-    });
-    byId('pin-form').addEventListener('submit', async event => {
-      event.preventDefault();
-      if (busy) return;
-      busy = byId('unlock-staff').disabled = true;
-      const error = byId('pin-error');
-      error.textContent = '';
-      try {
-        const result = await rpc('unlockZamirStaff', byId('pin').value);
-        if (result.error) {
-          error.textContent = result.error;
-          byId('pin').select();
           return;
         }
         if (config.locked) {
           window.location.reload();
           return;
         }
-        byId('pin-form').reset();
         byId('sign-form').reset();
         clearInk();
         byId('sign-summary').replaceChildren();
@@ -701,11 +654,13 @@
         const next = signature ? byId('save-button') : byId('handoff-button');
         next.focus();
       } catch (_) {
-        error.textContent = 'לא ניתן לאמת את הקוד כרגע. נסו שוב.';
+        error.textContent = 'לא ניתן לחזור לקליטה כרגע. נסו שוב.';
       } finally {
-        busy = byId('unlock-staff').disabled = false;
+        busy = button.disabled = false;
       }
-    });
+    }
+    byId('resume-staff').addEventListener('click', returnToStaff);
+    byId('cancel-signature').addEventListener('click', returnToStaff);
 
     if (config.locked) {
       staff.remove();
@@ -713,23 +668,20 @@
       byId('sign-card').hidden = byId('sign-intro').hidden = true;
       byId('sign-heading').textContent = 'חזרה לצוות';
       byId('signed-heading').textContent = 'מצב חתימה';
-      byId('signed-card').querySelector('p').textContent = 'יש להזין את קוד הצוות ולמלא מחדש את פרטי הקליטה.';
-      byId('staff-return').open = true;
-      byId('pin').focus();
+      byId('signed-card').querySelector('p').textContent = 'פרטי הקליטה לא זמינים לאחר רענון הדף.';
+      byId('staff-cancel').hidden = true;
+      byId('staff-return').hidden = false;
+      byId('resume-staff').focus();
     } else {
       staff.hidden = false;
       byId('logout-form').hidden = !config.hosted;
       if (config.trial) {
         const trial = byId('trial-message');
         trial.hidden = false;
-        trial.textContent = config.preview ? 'תצוגת ניסיון מקומית · קוד חזרה 123456 · השתמשו בפרטי דוגמה בלבד' : 'סביבת בדיקה · השתמשו בפרטי דוגמה בלבד';
+        trial.textContent = config.preview ? 'תצוגת ניסיון מקומית · השתמשו בפרטי דוגמה בלבד' : 'סביבת בדיקה · השתמשו בפרטי דוגמה בלבד';
       }
       renderStaff();
       resetIntake();
-      if (config.needsPin) {
-        byId('pin-setup').hidden = false;
-        byId('section-links').hidden = form.hidden = true;
-      }
       attachSignatureEvents();
 
       byId('handoff-button').addEventListener('click', async () => {
@@ -779,7 +731,8 @@
           byId('sign-card').hidden = true;
           byId('signed-card').hidden = false;
           byId('sign-intro').hidden = true;
-          byId('staff-return').open = true;
+          byId('staff-cancel').hidden = true;
+          byId('staff-return').hidden = false;
           byId('signed-heading').focus();
         } catch (_) {
           error.textContent = 'לא ניתן לקלוט את החתימה כרגע. נסו שוב.';
