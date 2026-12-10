@@ -158,6 +158,21 @@
       "source": "/zamirdogs/index.html",
       "destination": "/zamirdogs",
       "permanent": false
+    },
+    {
+      "source": "/data-deletion",
+      "destination": "/cheerscrm/data-deletion",
+      "permanent": true
+    },
+    {
+      "source": "/digital-quotes",
+      "destination": "/cheerscrm/digital-quotes",
+      "permanent": true
+    },
+    {
+      "source": "/login",
+      "destination": "/cheerscrm/login",
+      "permanent": true
     }
   ],
   "headers": [

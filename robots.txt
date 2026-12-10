@@ -4,3 +4,4 @@ Allow: /
 Sitemap: https://shaharsolutions.com/sitemap.xml
 Sitemap: https://shaharsolutions.com/shutaf/sitemap.xml
 Sitemap: https://shaharsolutions.com/shithead/sitemap.xml
+Sitemap: https://shaharsolutions.com/cheerscrm/sitemap.xml
