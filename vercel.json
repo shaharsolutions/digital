@@ -2,6 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/aniti",
+      "destination": "https://server.shaharsolutions.com/aniti"
+    },
+    {
+      "source": "/aniti/",
+      "destination": "https://server.shaharsolutions.com/aniti"
+    },
+    {
+      "source": "/aniti/:path*",
+      "destination": "https://server.shaharsolutions.com/aniti/:path*"
+    },
+    {
       "source": "/centra",
       "destination": "https://server.shaharsolutions.com/centra"
     },
