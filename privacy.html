@@ -343,6 +343,11 @@
             text-align: center;
             font-size: 0.88rem;
             color: var(--muted);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px 10px;
         }
 
         .site-footer a {
@@ -485,7 +490,9 @@
     </main>
 
     <footer class="site-footer">
-        &copy; 2026 <a href="/">שחר פתרונות דיגיטליים</a> · כל הזכויות שמורות
+        <span>&copy; 2026 <a href="/">שחר פתרונות דיגיטליים</a></span>
+        <span aria-hidden="true">&middot;</span>
+        <a href="/accessibility">הצהרת נגישות</a>
     </footer>
 </body>
 </html>

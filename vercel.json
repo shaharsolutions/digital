@@ -140,6 +140,10 @@
     {
       "source": "/privacy",
       "destination": "/privacy.html"
+    },
+    {
+      "source": "/accessibility",
+      "destination": "/accessibility.html"
     }
   ],
   "redirects": [
@@ -181,6 +185,11 @@
     {
       "source": "/privacy/",
       "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/accessibility/",
+      "destination": "/accessibility",
       "permanent": true
     }
   ],
