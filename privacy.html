@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מדיניות פרטיות | שחר פתרונות דיגיטליים</title>
+    <meta name="description" content="מדיניות הפרטיות של שחר פתרונות דיגיטליים: איזה מידע נאסף באתר, כיצד נעשה בו שימוש ומהן זכויותיך.">
+    <link rel="canonical" href="https://shaharsolutions.com/privacy">
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="שחר פתרונות דיגיטליים">
+    <meta property="og:url" content="https://shaharsolutions.com/privacy">
+    <meta property="og:title" content="מדיניות פרטיות | שחר פתרונות דיגיטליים">
+    <meta property="og:description" content="מדיניות הפרטיות של שחר פתרונות דיגיטליים: איזה מידע נאסף באתר, כיצד נעשה בו שימוש ומהן זכויותיך.">
+    <meta property="og:image" content="https://shaharsolutions.com/favicon.png">
+    <meta property="og:locale" content="he_IL">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --primary-soft: rgba(37, 99, 235, 0.08);
+            --accent: #06b6d4;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --ink: #0f172a;
+            --text: #334155;
+            --muted: #64748b;
+            --border: rgba(15, 23, 42, 0.08);
+            --shadow-card:
+                0 1px 2px rgba(15, 23, 42, 0.04),
+                0 12px 32px -12px rgba(15, 23, 42, 0.08);
+            --radius-outer: 20px;
+            --radius-inner: 12px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: 'Rubik', 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.75;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+        }
+
+        a:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 3px;
+            border-radius: 6px;
+        }
+
+        /* Top Bar */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(248, 250, 252, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .topbar-inner {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand {
+            font-family: 'Heebo', sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 44px;
+        }
+
+        .brand-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            flex-shrink: 0;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 44px;
+            padding: 0 14px;
+            border-radius: 999px;
+            font-family: 'Heebo', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 500;
+            color: var(--text);
+            background: rgba(15, 23, 42, 0.04);
+        }
+
+        .back-link:hover {
+            color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        .back-link:active {
+            transform: scale(0.96);
+        }
+
+        /* Main Layout */
+        main {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 48px 24px 72px;
+            flex: 1;
+        }
+
+        .page-header {
+            margin-bottom: 28px;
+        }
+
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            font-family: 'Heebo', sans-serif;
+            font-size: 0.84rem;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-family: 'Heebo', sans-serif;
+            font-size: clamp(2rem, 4.5vw, 2.75rem);
+            font-weight: 800;
+            line-height: 1.18;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            text-wrap: balance;
+            margin-bottom: 12px;
+        }
+
+        .lead {
+            font-size: 1.03rem;
+            color: var(--muted);
+            max-width: 64ch;
+            text-wrap: pretty;
+        }
+
+        /* Dedicated product notice */
+        .product-notice {
+            margin-top: 20px;
+            padding: 14px 16px;
+            border-radius: var(--radius-inner);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 16px;
+            font-size: 0.92rem;
+            color: var(--text);
+        }
+
+        .product-notice a {
+            font-family: 'Heebo', sans-serif;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .product-notice a:hover {
+            color: var(--primary-dark);
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+
+        /* Policy Card */
+        .policy-card {
+            background: var(--surface);
+            border-radius: var(--radius-outer);
+            box-shadow: var(--shadow-card);
+            padding: 12px 32px;
+        }
+
+        .policy-section {
+            padding: 28px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .policy-section:last-child {
+            border-bottom: none;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .section-num {
+            font-family: 'Heebo', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--primary);
+            letter-spacing: 0.02em;
+            flex-shrink: 0;
+        }
+
+        h2 {
+            font-family: 'Heebo', sans-serif;
+            font-size: 1.22rem;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.35;
+            text-wrap: balance;
+        }
+
+        .policy-section p {
+            font-size: 0.97rem;
+            text-wrap: pretty;
+        }
+
+        .policy-section p + p {
+            margin-top: 10px;
+        }
+
+        .policy-list {
+            list-style: none;
+            display: grid;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .policy-list li {
+            position: relative;
+            padding-right: 18px;
+            font-size: 0.97rem;
+            text-wrap: pretty;
+        }
+
+        .policy-list li::before {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0.72em;
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--primary);
+            opacity: 0.7;
+        }
+
+        .policy-list strong {
+            color: var(--ink);
+            font-weight: 500;
+        }
+
+        /* Contact Actions */
+        .contact-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .contact-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 0 16px;
+            border-radius: var(--radius-inner);
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--ink);
+            font-family: 'Heebo', sans-serif;
+            font-size: 0.94rem;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .contact-chip svg {
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .contact-chip:hover {
+            border-color: rgba(37, 99, 235, 0.35);
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+        }
+
+        .contact-chip:active {
+            transform: scale(0.96);
+        }
+
+        /* Footer */
+        .site-footer {
+            border-top: 1px solid var(--border);
+            padding: 24px;
+            text-align: center;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+
+        .site-footer a {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .site-footer a:hover {
+            color: var(--primary);
+        }
+
+        @media (max-width: 640px) {
+            .topbar-inner {
+                padding: 10px 16px;
+            }
+
+            main {
+                padding: 32px 16px 56px;
+            }
+
+            .policy-card {
+                padding: 6px 20px;
+                border-radius: 16px;
+            }
+
+            .policy-section {
+                padding: 22px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a href="/" class="brand">
+                <span class="brand-dot" aria-hidden="true"></span>
+                <span>שחר פתרונות דיגיטליים</span>
+            </a>
+            <a href="/" class="back-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"></path>
+                    <path d="m12 5 7 7-7 7"></path>
+                </svg>
+                <span>חזרה לאתר</span>
+            </a>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <div class="meta-pill">עודכן: דצמבר 2026</div>
+            <h1>מדיניות פרטיות</h1>
+            <p class="lead">
+                מדיניות זו מסבירה בקצרה ובשקיפות איזה מידע נאסף באתר <span dir="ltr">shaharsolutions.com</span> ובכלים הפועלים ישירות תחתיו, לאיזו מטרה הוא משמש ומהן זכויותיך.
+            </p>
+            <div class="product-notice">
+                <span>מחפש/ת את מדיניות הפרטיות של מערכת <strong>CheersCRM</strong>?</span>
+                <a href="/cheerscrm/privacy">למדיניות הפרטיות של CheersCRM ←</a>
+            </div>
+        </div>
+
+        <article class="policy-card">
+            <section class="policy-section">
+                <div class="section-head">
+                    <span class="section-num">01</span>
+                    <h2>בעל השליטה במידע ויצירת קשר</h2>
+                </div>
+                <p>
+                    האתר מופעל על-ידי <strong>שחר כהן — שחר פתרונות דיגיטליים</strong>. לכל שאלה או בקשה בנושא פרטיות, עיון, תיקון או מחיקת מידע ניתן לפנות ישירות:
+                </p>
+                <div class="contact-actions">
+                    <a href="mailto:shaharsolutions@gmail.com" class="contact-chip">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                        </svg>
+                        <span dir="ltr">shaharsolutions@gmail.com</span>
+                    </a>
+                    <a href="tel:+972528366744" class="contact-chip">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                        </svg>
+                        <span dir="ltr">052-836-6744</span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="policy-section">
+                <div class="section-head">
+                    <span class="section-num">02</span>
+                    <h2>איזה מידע נאסף באתר</h2>
+                </div>
+                <ul class="policy-list">
+                    <li><strong>טפסי יצירת קשר ואבחון:</strong> שם מלא, טלפון, דוא״ל, שם העסק ותשובות שמוזנות על-ידך בטפסי האתר.</li>
+                    <li><strong>חשבונות בכלים דיגיטליים (כגון מחולל הסקריפטים):</strong> כתובת דוא״ל, מזהה משתמש, סטטוס מנוי ויומן פעולות טכני (כולל כתובת IP ומועד פעולה) לצורכי תפעול ואבטחה.</li>
+                    <li><strong>תשלומים ומנויים:</strong> הסליקה מתבצעת ישירות דרך Tranzila. פרטי כרטיס האשראי המלאים אינם נשמרים אצלנו; נשמרים רק נתוני מנוי, אסמכתא/טוקן חיוב וקישור לחשבונית.</li>
+                    <li><strong>נתוני גלישה ועוגיות:</strong> האתר עושה שימוש ב-Google Analytics 4 לאיסוף סטטיסטיקות שימוש כלליות (כגון עמודים נצפים ואירועים). ניתן לנהל או לחסום עוגיות בהגדרות הדפדפן.</li>
+                </ul>
+            </section>
+
+            <section class="policy-section">
+                <div class="section-head">
+                    <span class="section-num">03</span>
+                    <h2>מטרות השימוש וחובת המסירה</h2>
+                </div>
+                <p>
+                    המידע משמש לחזרה לפונים, מתן שירותי ייעוץ ופיתוח, הפעלת חשבונות ומנויים, תמיכה טכנית, אבטחת מידע ושיפור האתר. איננו מוכרים מידע אישי לצדדים שלישיים ואיננו שולחים דיוור פרסומי ללא הסכמה.
+                </p>
+                <p>
+                    מסירת הפרטים היא מרצונך החופשי ואינה חובה חוקית, אך ללא פרטי קשר רלוונטיים לא נוכל לחזור אליך או לספק גישה לשירותים המצריכים הרשמה או מנוי.
+                </p>
+            </section>
+
+            <section class="policy-section">
+                <div class="section-head">
+                    <span class="section-num">04</span>
+                    <h2>ספקי שירות והעברת מידע</h2>
+                </div>
+                <p>
+                    לתפעול האתר והשירותים אנו נעזרים בספקי תשתית חיצוניים, ובהם: <strong>Vercel</strong> (אירוח), <strong>Google</strong> (Google Analytics, Google Apps Script ו-Firebase לאימות ושמירת נתונים), <strong>Formspree</strong> (עיבוד טופס דף הייעוץ) ו-<strong>Tranzila</strong> (סליקה וחשבוניות).
+                </p>
+                <p>
+                    חלק מספקים אלו מאחסנים או מעבדים מידע מחוץ לישראל (כגון באירופה ובארה״ב). פנייה יזומה דרך WhatsApp או Telegram כפופה גם למדיניות הפרטיות של שירותים אלו.
+                </p>
+            </section>
+
+            <section class="policy-section">
+                <div class="section-head">
+                    <span class="section-num">05</span>
+                    <h2>שמירה, אבטחה וזכויותיך</h2>
+                </div>
+                <p>
+                    המידע נשמר כל עוד הוא דרוש למתן השירות, לניהול הקשר העסקי או לעמידה בדרישות הדין (כגון תיעוד חשבונאי), ומוגן באמצעי אבטחה מקובלים (HTTPS, אימות והרשאות גישה).
+                </p>
+                <p>
+                    בהתאם לחוק הגנת הפרטיות, באפשרותך לבקש לעיין במידע השמור עליך, לתקן מידע שגוי או לבקש את מחיקתו — באמצעות פנייה לכתובת <a href="mailto:shaharsolutions@gmail.com" dir="ltr">shaharsolutions@gmail.com</a>.
+                </p>
+            </section>
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        &copy; 2026 <a href="/">שחר פתרונות דיגיטליים</a> · כל הזכויות שמורות
+    </footer>
+</body>
+</html>

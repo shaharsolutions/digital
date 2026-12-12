@@ -136,6 +136,10 @@
     {
       "source": "/zamirdogs",
       "destination": "/api/zamir-intake"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
     }
   ],
   "redirects": [
@@ -172,6 +176,11 @@
     {
       "source": "/login",
       "destination": "/cheerscrm/login",
+      "permanent": true
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/privacy",
       "permanent": true
     }
   ],

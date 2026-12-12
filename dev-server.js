@@ -120,8 +120,17 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Redirect /privacy/ to /privacy and serve privacy.html at /privacy
+  if (parsedUrl.pathname === '/privacy/') {
+    res.writeHead(301, { Location: '/privacy' });
+    res.end();
+    return;
+  }
+
   // Serve static files (support both root and /storyline-googlesheets-script-generator/ prefix)
-  let relPath = decodeURIComponent(parsedUrl.pathname);
+  let relPath = parsedUrl.pathname === '/privacy'
+    ? '/privacy.html'
+    : decodeURIComponent(parsedUrl.pathname);
   if (relPath.startsWith('/storyline-googlesheets-script-generator/')) {
     const stripped = relPath.replace(/^\/storyline-googlesheets-script-generator/, '') || '/';
     if (!fs.existsSync(path.join(ROOT_DIR, relPath))) {

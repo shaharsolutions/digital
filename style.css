@@ -1167,6 +1167,45 @@ img {
     padding-top: 2rem;
     font-size: 0.9rem;
     color: #94a3b8;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.65rem;
+}
+
+.footer-sep {
+    opacity: 0.5;
+}
+
+.footer-legal-link {
+    color: #cbd5e1;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: rgba(203, 213, 225, 0.35);
+    transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.footer-legal-link:hover {
+    color: #ffffff;
+    text-decoration-color: rgba(255, 255, 255, 0.8);
+}
+
+.form-privacy-note {
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    color: #64748b;
+    text-align: center;
+}
+
+.form-privacy-note a {
+    color: var(--primary-color);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.form-privacy-note a:hover {
+    color: var(--primary-dark);
 }
 
 /* --- Utilities & Animations --- */
