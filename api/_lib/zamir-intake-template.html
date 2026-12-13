@@ -679,7 +679,7 @@
       byId('resume-staff').focus();
     } else {
       staff.hidden = false;
-      byId('logout-form').hidden = !config.hosted;
+      byId('logout-form').hidden = !config.hosted || config.guest;
       if (config.trial) {
         const trial = byId('trial-message');
         trial.hidden = false;

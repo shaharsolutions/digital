@@ -7,6 +7,7 @@ const FORM_PATH = '/zamirdogs';
 const GOOGLE_LOGIN = 'https://script.google.com/macros/s/AKfycbzBGmoRP_Ftlj7cH2lr1bn9dDF_z7nfJ0YfiIsaVZCBJkdHhuOFwt-8xh5LYk6qFsN-hw/exec';
 const SESSION_COOKIE = '__Host-zamir-session';
 const LOGIN_COOKIE = '__Host-zamir-login';
+const GUEST_COOKIE = '__Host-zamir-intake';
 const METHODS = new Set([
   'beginZamirSigning', 'sealZamirSignature', 'resumeZamirStaff', 'unlockZamirStaff',
   'submitZamirInternalIntake', 'prepareAttachment',
@@ -83,10 +84,12 @@ function createZamirHandler({
   origin = ORIGIN,
   loginUrl = GOOGLE_LOGIN,
   relayUrl = process.env.ZAMIR_RELAY_URL,
+  guestKey = process.env.ZAMIR_TEMP_INTAKE_KEY,
   request = globalThis.fetch,
 } = {}) {
   const validRelay = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(relayUrl || '');
   const allowedHost = new URL(origin).host;
+  const guestEnabled = /^[a-f0-9]{64}$/.test(guestKey || '');
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -95,6 +98,10 @@ function createZamirHandler({
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; frame-src blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com");
     const action = req.query?.session;
     const session = getCookie(req, SESSION_COOKIE);
+    const guestId = getCookie(req, GUEST_COOKIE);
+    const guestIdentity = id => ({
+      guest: 'guest:' + crypto.createHmac('sha256', guestKey).update(id).digest('hex'), guestKey,
+    });
     const sendPage = (status, content) => res.status(status).setHeader('Content-Type', 'text/html; charset=utf-8').send(content);
     const signIn = () => sendPage(200, page('קליטת אורחים', 'הכניסה מיועדת לצוות הפנסיון בלבד.', true, origin));
     const redirect = destination => res.status(303).setHeader('Location', destination).end();
@@ -155,26 +162,34 @@ function createZamirHandler({
         return redirect(FORM_PATH);
       }
       if (req.method === 'GET') {
-        if (!session) return signIn();
-        const reply = await relay({action: 'page', session});
-        if (reply.status === 401) {
-          res.setHeader('Set-Cookie', secureCookie(SESSION_COOKIE, '', 0));
-          return signIn();
+        let reply = session ? await relay({action: 'page', session}) : {status: 401};
+        const cookies = [];
+        const guest = reply.status === 401 && guestEnabled;
+        if (reply.status === 401 && session) cookies.push(secureCookie(SESSION_COOKIE, '', 0));
+        if (guest) {
+          const id = /^[a-f0-9]{64}$/.test(guestId) ? guestId : crypto.randomBytes(32).toString('hex');
+          reply = await relay({action: 'page', ...guestIdentity(id)});
+          if (reply.status !== 200) throw new Error('Temporary intake unavailable');
+          cookies.push(secureCookie(GUEST_COOKIE, id, 14400));
         }
+        if (cookies.length) res.setHeader('Set-Cookie', cookies);
+        if (reply.status === 401) return signIn();
         if (reply.status !== 200 || !reply.data) throw new Error('Page unavailable');
         res.setHeader('Referrer-Policy', 'same-origin');
-        const configuration = JSON.stringify({...reply.data, hosted: true, uploadUrl: relayUrl}).replace(/</g, '\\u003c');
+        const configuration = JSON.stringify({...reply.data, hosted: true, guest, uploadUrl: relayUrl}).replace(/</g, '\\u003c');
         return sendPage(200, TEMPLATE.replace('href="./favicon.png"', 'href="/zamirdogs/favicon.png"')
           .replace('/* FORM_CONFIGURATION */ null', () => configuration));
       }
       if (req.method !== 'POST') return res.status(405).end();
-      if (!session) return res.status(401).json({error: 'הכניסה לצוות נדרשת. רעננו את הדף כדי להתחבר.'});
+      const guest = !session && guestEnabled && /^[a-f0-9]{64}$/.test(guestId);
+      if (!session && !guest) return res.status(401).json({error: 'יש לרענן את הדף כדי לפתוח את הטופס מחדש.'});
       const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
       if (!METHODS.has(input?.method) || !Array.isArray(input.args) || input.args.length > 3 ||
           Buffer.byteLength(JSON.stringify(input.args)) > 500 * 1024) {
         return res.status(400).json({error: 'לא ניתן להשלים את הפעולה.'});
       }
-      const reply = await relay({action: 'rpc', session, method: input.method, args: input.args});
+      const identity = guest ? guestIdentity(guestId) : {session};
+      const reply = await relay({action: 'rpc', ...identity, method: input.method, args: input.args});
       if (reply.status === 401) return res.status(401).json({error: 'הכניסה לצוות נדרשת. רעננו את הדף כדי להתחבר.'});
       return res.status(reply.status === 200 ? 200 : 400).json(reply.data || {error: reply.error});
     } catch (_) {
