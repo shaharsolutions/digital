@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    {"source": "/razboilers", "destination": "https://server.shaharsolutions.com/razboilers"},
+    {"source": "/razboilers/", "destination": "https://server.shaharsolutions.com/razboilers/"},
+    {"source": "/razboilers/:path*", "destination": "https://server.shaharsolutions.com/razboilers/:path*"},
+    
     {
       "source": "/aniti",
       "destination": "https://server.shaharsolutions.com/aniti"
