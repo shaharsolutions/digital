@@ -188,6 +188,14 @@ function createZamirHandler({
           Buffer.byteLength(JSON.stringify(input.args)) > 500 * 1024) {
         return res.status(400).json({error: 'לא ניתן להשלים את הפעולה.'});
       }
+      if (input.method === 'beginZamirSigning' || input.method === 'submitZamirInternalIntake') {
+        const field = n => String(input.args[0]?.['question-' + n] ?? '').trim();
+        const start = field(21), end = field(23), from = field(22), until = field(24);
+        if (start && end && end < start)
+          return res.status(200).json({field: 'question-23', error: 'תאריך העזיבה לא יכול להיות לפני תאריך ההגעה.'});
+        if (start && end === start && from && until && until < from)
+          return res.status(200).json({field: 'question-24', error: 'באותו יום שעת העזיבה לא יכולה להיות לפני שעת ההגעה.'});
+      }
       const identity = guest ? guestIdentity(guestId) : {session};
       const reply = await relay({action: 'rpc', ...identity, method: input.method, args: input.args});
       if (reply.status === 401) return res.status(401).json({error: 'הכניסה לצוות נדרשת. רעננו את הדף כדי להתחבר.'});

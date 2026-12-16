@@ -671,6 +671,18 @@
       }
       renderStaff();
       form.reset();
+      const arrival = byId('question-21'), departure = byId('question-23');
+      const arrivalTime = byId('question-22'), departureTime = byId('question-24');
+      function validateStay() {
+        const reversed = arrival.value && departure.value && departure.value < arrival.value;
+        const reversedTime = arrival.value && arrival.value === departure.value &&
+          arrivalTime.value && departureTime.value && departureTime.value < arrivalTime.value;
+        departure.setCustomValidity(reversed ? 'תאריך העזיבה לא יכול להיות לפני תאריך ההגעה.' : '');
+        departureTime.setCustomValidity(reversedTime ? 'באותו יום שעת העזיבה לא יכולה להיות לפני שעת ההגעה.' : '');
+      }
+      for (const control of [arrival, departure, arrivalTime, departureTime]) {
+        control.addEventListener('input', validateStay);
+      }
       requestId = crypto.randomUUID();
       attachSignatureEvents();
 
@@ -678,6 +690,7 @@
         event.preventDefault();
         if (busy) return;
         byId('staff-error').textContent = '';
+        validateStay();
         if (!form.reportValidity()) return;
         pendingPayload = formValues();
         if (signature) return saveIntake();
