@@ -92,7 +92,6 @@
     .file-preview img { width: 68px; height: 56px; object-fit: cover; border-radius: 7px; outline: 1px solid oklch(0 0 0 / .1); }
     .file-preview output { margin: 0; }
     .inline-checkbox { padding-inline: 9px; }
-    #sign-status { margin: 16px 0 0; color: var(--brand); }
     #signature-canvas { display: block; width: 100%; height: clamp(140px, 31vw, 215px); border-radius: 10px; border: 1px dashed #719784; touch-action: none; background: #fff; cursor: crosshair; }
     .signature-tools { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 8px 0; }
     .terms { line-height: 1.75; }
@@ -100,7 +99,7 @@
     .summary div { overflow-wrap: anywhere; }
     .summary dt { color: var(--muted); font-size: .92rem; }
     .summary dd { margin: 4px 0 0; font-weight: 700; white-space: pre-line; text-align: right; }
-    #handoff .card, #success { margin-block-start: 14px; }
+    #handoff .card { margin-block-start: 14px; }
     .handoff-return { margin-block: 16px; }
     .handoff-return summary { min-height: 44px; align-content: center; width: fit-content; cursor: pointer; color: var(--muted); }
     .result-links { display: flex; gap: 8px 18px; flex-wrap: wrap; }
@@ -135,26 +134,11 @@
     <nav id="section-links" aria-label="חלקי הטופס"></nav>
     <form id="intake" novalidate autocomplete="off">
       <fieldset id="staff-fields" aria-label="פרטי הקליטה"></fieldset>
-      <p id="sign-status" role="status" hidden></p>
-      <p id="save-status" role="status" hidden></p>
-      <progress id="save-progress" aria-label="התקדמות העלאת הקבצים ושמירת הקליטה" hidden></progress>
       <p id="staff-error" class="status" role="alert"></p>
       <div class="actions">
-        <button type="button" class="primary" id="handoff-button">מסירת המכשיר לחתימה</button>
-        <button type="submit" class="primary" id="save-button" hidden>שמירת קליטה</button>
+        <button type="submit" class="primary" id="handoff-button">מסירת המכשיר לחתימה</button>
       </div>
     </form>
-    <section id="success" class="card" hidden>
-      <h2 tabindex="-1">הקליטה נשמרה</h2>
-      <p>מועד השליחה <bdi id="received-at"></bdi></p>
-      <p id="mail-result" hidden>אישור יישלח במייל לצוות הפנסיון בדקות הקרובות.</p>
-      <p id="review" hidden>הקליטה נשמרה וממתינה לבדיקת השיוך במאגר.</p>
-      <div class="result-links">
-        <a id="record-link" target="_blank" rel="noopener" hidden>פתיחת הרשומה</a>
-        <a id="agreement-link" target="_blank" rel="noopener" hidden>פתיחת ההסכם החתום</a>
-      </div>
-      <div class="actions"><button type="button" class="primary" id="again">קליטה נוספת</button></div>
-    </section>
     <footer class="site-credit">הטופס נבנה על-ידי <a href="https://www.shaharsolutions.com/" target="_blank" rel="noopener noreferrer">שחר פתרונות דיגיטליים</a></footer>
   </main>
   <main id="handoff" hidden>
@@ -177,17 +161,41 @@
         <canvas id="signature-canvas" width="900" height="300" aria-labelledby="signature-label" aria-describedby="signature-help" tabindex="0"></canvas>
         <p class="help" id="signature-help">חתמו בעזרת האצבע, העט או העכבר.</p>
         <label class="choice" for="accept"><input type="checkbox" id="accept" required><span id="consent"></span></label>
+        <p class="help" id="confirm-help">באישור החתימה הטופס יישלח ויישמר.</p>
         <p id="sign-error" class="status" role="alert"></p>
-        <div class="actions"><button type="submit" class="primary" id="confirm-signature">אישור חתימה</button></div>
+        <div class="actions"><button type="submit" class="primary" id="confirm-signature" aria-describedby="confirm-help">אישור חתימה</button></div>
       </form>
     </section>
-    <section class="card" id="signed-card" hidden>
-      <h2 id="signed-heading" tabindex="-1">החתימה נקלטה</h2>
-      <p>החזירו את המכשיר לצוות הפנסיון להשלמת השמירה.</p>
+    <section class="card" id="saving" hidden>
+      <h2 tabindex="-1" id="save-heading">שמירת הטופס</h2>
+      <p id="save-status" role="status"></p>
+      <progress id="save-progress" aria-label="התקדמות העלאת הקבצים ושמירת הקליטה"></progress>
+      <p id="save-error" class="status" role="alert"></p>
+      <div class="actions" id="save-recovery" hidden>
+        <button type="button" class="primary" id="retry-save">ניסיון שמירה נוסף</button>
+        <button type="button" class="primary" id="fix-intake">חזרה לתיקון הפרטים</button>
+      </div>
     </section>
-    <div class="actions handoff-return" id="staff-return" hidden>
+    <section id="success" class="card" hidden>
+      <h2 tabindex="-1">הקליטה נשמרה</h2>
+      <p>תודה, ההסכם החתום התקבל.</p>
+      <p>מועד השליחה <bdi id="received-at"></bdi></p>
+      <p class="help" id="mail-result" hidden>המייל עם פרטי הקליטה עשוי להגיע לצוות הפנסיון תוך כמה דקות.</p>
+      <details class="handoff-return" id="staff-result" hidden>
+        <summary>פרטים לצוות הפנסיון</summary>
+        <p id="review" hidden>הקליטה נשמרה וממתינה לבדיקת השיוך במאגר.</p>
+        <div class="result-links">
+          <a id="record-link" target="_blank" rel="noopener" hidden>פתיחת הרשומה</a>
+          <a id="agreement-link" target="_blank" rel="noopener" hidden>פתיחת ההסכם החתום</a>
+        </div>
+      </details>
+      <div class="actions"><button type="button" class="secondary" id="again">קליטה נוספת</button></div>
+    </section>
+    <section class="card" id="staff-return" hidden>
+      <h2>מצב חתימה</h2>
+      <p>פרטי הקליטה לא זמינים לאחר רענון הדף.</p>
       <button type="button" class="primary" id="resume-staff">חזרה לצוות</button>
-    </div>
+    </section>
     <details class="handoff-return" id="staff-cancel">
       <summary>פעולות לצוות</summary>
       <button type="button" class="secondary" id="cancel-signature">ביטול וחזרה לקליטה</button>
@@ -220,7 +228,7 @@
     let pointer;
     let hasInk = false;
     let busy = false;
-    let retrySaving = false;
+    let needsResume = false;
     let pendingPayload;
 
     function node(tag, text = '', className = '') {
@@ -242,7 +250,7 @@
       if (config?.hosted) return hostedRpc(method, args);
       if (!config?.preview) return Promise.reject(new Error('אין חיבור לשרת.'));
       const preview = {
-        beginZamirSigning: () => ({agreement: config.agreement, summary: customerSummary()}),
+        beginZamirSigning: payload => ({agreement: config.agreement, summary: customerSummary(payload)}),
         sealZamirSignature: () => ({ok: true}),
         resumeZamirStaff: () => ({ok: true}),
         uploadZamirInternalFile: () => ({reference: 'preview'}),
@@ -439,10 +447,8 @@
         control.addEventListener('input', () => control.setCustomValidity(''));
       }
       field.append(prompt, control);
-      const hideHint = ['question-19', 'question-26', 'question-29'].includes(name);
-      const hint = hideHint ? '' : help || phone?.message;
-      if (hint) {
-        const details = node('p', hint, 'help');
+      if (help && !['question-26', 'question-29'].includes(name)) {
+        const details = node('p', help, 'help');
         details.id = name + '-help';
         control.setAttribute('aria-describedby', details.id);
         field.append(details);
@@ -480,12 +486,11 @@
       }
     }
 
-    function customerSummary() {
-      const inputs = new FormData(form);
+    function customerSummary(inputs) {
       return config.customerFields.flatMap(title => {
         const [type, , , , choices, name] = config.items.find(item => item[1] === title);
-        const value = type === 'checkbox' ? choices.filter((_, index) => inputs.get(name + '-' + index) === 'yes').join(' · ')
-          : String(inputs.get(name) || '').trim();
+        const value = type === 'checkbox' ? choices.filter((_, index) => inputs[name + '-' + index] === 'yes').join(' · ')
+          : String(inputs[name] || '').trim();
         return value ? [{title, value}] : [];
       });
     }
@@ -502,16 +507,6 @@
       (control?.nodeType ? control : control?.[0])?.focus();
     }
 
-    function updateSignedState() {
-      byId('sign-status').hidden = !signature;
-      if (signature) byId('sign-status').textContent = 'נחתם על ידי ' + signature.name +
-        '. לחצו על ״שמירת קליטה״ כדי לעדכן את הגיליון ולשלוח אישור במייל.';
-      byId('handoff-button').textContent = signature ? 'חתימה מחדש' : 'מסירת המכשיר לחתימה';
-      byId('handoff-button').className = signature ? 'secondary' : 'primary';
-      byId('handoff-button').hidden = retrySaving;
-      byId('save-button').hidden = !signature;
-    }
-
     function clearInk() {
       ink.clearRect(0, 0, canvas.width, canvas.height);
       pointer = undefined;
@@ -522,14 +517,10 @@
       staff.remove();
       handoff.hidden = false;
       byId('sign-card').hidden = false;
-      byId('signed-card').hidden = true;
-      byId('staff-return').hidden = true;
       byId('staff-cancel').hidden = false;
       byId('staff-cancel').open = false;
       byId('return-error').textContent = '';
-      byId('sign-heading').textContent = 'הסכם קבלת אורחים';
       byId('sign-intro').hidden = false;
-      byId('sign-intro').textContent = 'קראו את ההסכם וחתמו בתחתית העמוד.';
       byId('sign-form').reset();
       byId('sign-error').textContent = '';
       clearInk();
@@ -543,7 +534,7 @@
         item.append(node('dt', title), valueNode);
         return item;
       }));
-      signingSummary = JSON.stringify(result.summary);
+      signingSummary = JSON.stringify(customerSummary(pendingPayload));
       window.scrollTo(0, 0);
       byId('sign-heading').focus({preventScroll: true});
     }
@@ -583,13 +574,6 @@
       byId('clear-signature').addEventListener('click', () => { clearInk(); canvas.focus(); });
     }
 
-    function freezeStaff(saving) {
-      busy = saving;
-      fields.disabled = saving || retrySaving;
-      byId('handoff-button').disabled = saving;
-      byId('save-button').disabled = saving;
-    }
-
     function encodeFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -599,32 +583,40 @@
       });
     }
 
-    function resetIntake() {
-      requestId = crypto.randomUUID();
-      signature = signingSummary = null;
+    function clearSigningScreen() {
+      byId('sign-form').reset();
+      clearInk();
+      byId('sign-summary').replaceChildren();
+      byId('saving').hidden = true;
+    }
+
+    function restoreStaff() {
       pendingPayload = null;
-      retrySaving = false;
-      form.reset();
-      for (const control of fields.querySelectorAll('input,textarea')) control.setCustomValidity('');
-      freezeStaff(false);
-      updateSignedState();
-      byId('staff-error').textContent = '';
+      clearSigningScreen();
       byId('success').hidden = true;
-      byId('section-links').hidden = form.hidden = false;
+      handoff.hidden = true;
+      document.body.prepend(staff);
+      byId('handoff-button').textContent = signature ? 'ניסיון שמירה נוסף' : 'מסירת המכשיר לחתימה';
     }
 
     function showSuccess(result) {
-      for (const [id, url] of [['record-link', result.recordUrl], ['agreement-link', result.agreementUrl]]) {
-        const link = byId(id);
-        if (url) link.href = url;
-        else link.removeAttribute('href');
-        link.hidden = !url;
-      }
+      signature = signingSummary = pendingPayload = null;
       form.reset();
+      clearSigningScreen();
       byId('received-at').textContent = result.timestamp;
       byId('mail-result').hidden = config.trial;
-      byId('review').hidden = !result.review;
-      byId('section-links').hidden = form.hidden = true;
+      const details = byId('staff-result');
+      details.hidden = Boolean(config.guest || config.preview);
+      details.open = false;
+      details.ontoggle = () => {
+        if (details.hidden || !details.open) return;
+        byId('review').hidden = !result.review;
+        for (const [id, url] of [['record-link', result.recordUrl], ['agreement-link', result.agreementUrl]]) {
+          const link = byId(id);
+          if (url) link.href = url;
+          link.hidden = !url;
+        }
+      };
       byId('success').hidden = false;
       window.scrollTo(0, 0);
       byId('success').querySelector('h2').focus({preventScroll: true});
@@ -650,14 +642,8 @@
           window.location.reload();
           return;
         }
-        byId('sign-form').reset();
-        clearInk();
-        byId('sign-summary').replaceChildren();
-        handoff.hidden = true;
-        document.body.prepend(staff);
-        updateSignedState();
-        const next = signature ? byId('save-button') : byId('handoff-button');
-        next.focus();
+        restoreStaff();
+        byId('handoff-button').focus();
       } catch (_) {
         error.textContent = 'לא ניתן לחזור לקליטה כרגע. נסו שוב.';
       } finally {
@@ -669,11 +655,9 @@
 
     if (config.locked) {
       staff.remove();
-      handoff.hidden = byId('signed-card').hidden = false;
+      handoff.hidden = false;
       byId('sign-card').hidden = byId('sign-intro').hidden = true;
       byId('sign-heading').textContent = 'חזרה לצוות';
-      byId('signed-heading').textContent = 'מצב חתימה';
-      byId('signed-card').querySelector('p').textContent = 'פרטי הקליטה לא זמינים לאחר רענון הדף.';
       byId('staff-cancel').hidden = true;
       byId('staff-return').hidden = false;
       byId('resume-staff').focus();
@@ -686,31 +670,33 @@
         trial.textContent = config.preview ? 'תצוגת ניסיון מקומית · השתמשו בפרטי דוגמה בלבד' : 'סביבת בדיקה · השתמשו בפרטי דוגמה בלבד';
       }
       renderStaff();
-      resetIntake();
+      form.reset();
+      requestId = crypto.randomUUID();
       attachSignatureEvents();
 
-      byId('handoff-button').addEventListener('click', async () => {
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
         if (busy) return;
         byId('staff-error').textContent = '';
         if (!form.reportValidity()) return;
-        const payload = formValues();
-        freezeStaff(true);
+        pendingPayload = formValues();
+        if (signature) return saveIntake();
+        busy = fields.disabled = byId('handoff-button').disabled = true;
         let result;
         try {
-          result = await rpc('beginZamirSigning', payload);
+          result = await rpc('beginZamirSigning', pendingPayload);
         } catch (_) {
           result = {error: 'לא ניתן לפתוח את מסך החתימה כרגע. נסו שוב.'};
         } finally {
-          freezeStaff(false);
+          busy = fields.disabled = byId('handoff-button').disabled = false;
         }
         if (result.error) return fieldError(result);
-        signature = null;
         enterHandoff(result);
       });
 
       byId('sign-form').addEventListener('submit', async event => {
         event.preventDefault();
-        if (busy) return;
+        if (busy || byId('sign-card').hidden) return;
         const signer = byId('signer');
         const error = byId('sign-error');
         if (signer.value.trim().length < 2) {
@@ -728,90 +714,113 @@
         const clear = byId('clear-signature');
         const accept = byId('accept');
         busy = submit.disabled = clear.disabled = signer.disabled = accept.disabled = true;
+        submit.textContent = 'מאשר חתימה…';
         error.textContent = '';
         try {
           const result = await rpc('sealZamirSignature', requestId, receipt);
-          if (result.error) return void (error.textContent = result.error);
+          if (!result.ok) {
+            error.textContent = result.error || 'לא ניתן לקלוט את החתימה כרגע. נסו שוב.';
+            return;
+          }
           signature = receipt;
-          byId('sign-card').hidden = true;
-          byId('signed-card').hidden = false;
-          byId('sign-intro').hidden = true;
-          byId('staff-cancel').hidden = true;
-          byId('staff-return').hidden = false;
-          byId('signed-heading').focus();
+          needsResume = true;
         } catch (_) {
           error.textContent = 'לא ניתן לקלוט את החתימה כרגע. נסו שוב.';
+          return;
         } finally {
+          submit.textContent = 'אישור חתימה';
           busy = submit.disabled = clear.disabled = signer.disabled = accept.disabled = false;
         }
+        await saveIntake();
       });
 
       form.addEventListener('input', () => {
-        if (!signature || JSON.stringify(customerSummary()) === signingSummary) return;
+        if (!signature || JSON.stringify(customerSummary(formValues())) === signingSummary) return;
         signature = null;
-        updateSignedState();
+        byId('handoff-button').textContent = 'מסירת המכשיר לחתימה';
         byId('staff-error').textContent = 'פרטי ההסכם השתנו. יש להחתים את הלקוח מחדש.';
       });
 
-      form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (busy || !signature || !form.reportValidity()) return;
-        const payload = pendingPayload || formValues();
-        byId('staff-error').textContent = '';
+      async function submitSignedIntake(status, progress) {
+        // The server requires the signing lock to be released before uploads.
+        // Keep the staff form detached throughout the save, including retries.
+        if (needsResume) {
+          const result = await rpc('resumeZamirStaff');
+          if (!result.ok) return result;
+          needsResume = false;
+        }
+        const references = {};
+        for (const [kind, selected] of files) {
+          if (!selected.reference) {
+            status.textContent = 'מעלה קובץ ' + (progress.value + 1) + ' מתוך ' + files.size + '…';
+            const result = await rpc('uploadZamirInternalFile', requestId, kind, await encodeFile(selected.file));
+            if (!result.reference) return result.error ? result : null;
+            selected.reference = result.reference;
+          }
+          references[kind] = selected.reference;
+          selected.fileState.textContent = 'הקובץ הועלה';
+          progress.value += 1;
+        }
+        status.textContent = 'שומר את הטופס ואת ההסכם החתום…';
+        return rpc('submitZamirInternalIntake', pendingPayload, signature, references);
+      }
+
+      async function saveIntake() {
+        if (busy || !signature || !pendingPayload) return;
+        busy = true;
+        staff.remove();
+        handoff.hidden = false;
+        byId('sign-card').hidden = byId('sign-intro').hidden = byId('staff-cancel').hidden = true;
+        byId('return-error').textContent = '';
+        byId('saving').hidden = false;
+        byId('save-recovery').hidden = true;
+        byId('save-error').textContent = '';
         const status = byId('save-status');
         const progress = byId('save-progress');
         status.hidden = progress.hidden = false;
+        status.textContent = 'אנא השאירו את הדף פתוח עד לסיום השמירה.';
         progress.max = files.size + 1;
-        progress.value = 0;
-        freezeStaff(true);
-        const references = {};
-        let failed;
+        if (files.size) progress.value = 0;
+        else progress.removeAttribute('value');
+        window.scrollTo(0, 0);
+        byId('save-heading').focus({preventScroll: true});
+
+        let result;
         try {
-          for (const [kind, selected] of files) {
-            status.textContent = 'מעלה ' + config.attachmentTypes[kind].title + ' (' + (progress.value + 1) + ' מתוך ' + files.size + ')';
-            if (!selected.reference) {
-              const result = await rpc('uploadZamirInternalFile', requestId, kind, await encodeFile(selected.file));
-              if (result.error) {
-                failed = result;
-                break;
-              }
-              selected.reference = result.reference;
-            }
-            references[kind] = selected.reference;
-            selected.fileState.textContent = 'הקובץ הועלה';
-            progress.value += 1;
-          }
-          if (!failed) {
-            pendingPayload = payload;
-            retrySaving = true;
-            status.textContent = 'שומר את הקליטה ומעדכן את המאגר…';
-            const result = await rpc('submitZamirInternalIntake', payload, signature, references);
-            if (result.ok) {
-              progress.value = progress.max;
-              showSuccess(result);
-            } else {
-              failed = result;
-            }
-          }
+          result = await submitSignedIntake(status, progress);
         } catch (_) {
-          failed = {error: 'השמירה עדיין לא הושלמה. אפשר לנסות שוב מהמסך הנוכחי.'};
+          result = null;
         } finally {
-          if (failed?.resign || failed?.field) {
-            retrySaving = false;
-            pendingPayload = null;
-          }
-          if (failed?.resign) signature = null;
-          if (failed?.field && files.has(failed.field)) files.get(failed.field).reference = null;
-          freezeStaff(false);
-          updateSignedState();
-          status.hidden = progress.hidden = true;
-          if (failed) fieldError(failed);
+          busy = false;
         }
-      });
+        if (result?.ok) return showSuccess(result);
+
+        status.hidden = progress.hidden = true;
+        const needsCorrection = Boolean(result?.field || result?.resign);
+        byId('save-error').textContent = result?.error || 'השמירה עדיין לא הושלמה. אפשר לנסות שוב מהמסך הנוכחי.';
+        byId('retry-save').hidden = needsCorrection;
+        byId('fix-intake').hidden = !needsCorrection;
+        byId('save-recovery').hidden = false;
+        if (needsCorrection) {
+          if (result.resign) signature = null;
+          if (files.has(result.field)) files.get(result.field).reference = null;
+          byId('fix-intake').onclick = () => {
+            restoreStaff();
+            byId('handoff-button').focus();
+            fieldError(result);
+          };
+        }
+      }
+
+      byId('retry-save').addEventListener('click', saveIntake);
       byId('again').addEventListener('click', () => {
-        resetIntake();
-        const first = fields.querySelector('input');
-        first.focus();
+        const details = byId('staff-result');
+        details.ontoggle = null;
+        details.open = false;
+        for (const link of details.querySelectorAll('a')) link.removeAttribute('href');
+        requestId = crypto.randomUUID();
+        restoreStaff();
+        fields.querySelector('input').focus();
       });
     }
   </script>
