@@ -6,6 +6,18 @@
     {"source": "/razboilers/:path*", "destination": "https://server.shaharsolutions.com/razboilers/:path*"},
     
     {
+      "source": "/more",
+      "destination": "https://server.shaharsolutions.com/more"
+    },
+    {
+      "source": "/more/",
+      "destination": "https://server.shaharsolutions.com/more"
+    },
+    {
+      "source": "/more/:path*",
+      "destination": "https://server.shaharsolutions.com/more/:path*"
+    },
+    {
       "source": "/aniti",
       "destination": "https://server.shaharsolutions.com/aniti"
     },
