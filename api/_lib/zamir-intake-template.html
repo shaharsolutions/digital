@@ -65,7 +65,9 @@
     .terms { white-space: pre-line; background: var(--tint); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); padding: 15px 16px; }
     #signing { margin-block-start: 16px; }
     #signing h2 { margin-block-end: 15px; }
-    #signing summary { cursor: pointer; font-weight: 700; }
+    .declaration-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; }
+    .declaration-heading h3 { margin: 0; font-size: 1.05rem; }
+    #declaration-draft { min-height: 260px; }
     #signature-pad { display: block; width: 100%; height: clamp(145px, 29vw, 205px); margin-block-start: 8px; border: 1px solid #aabeb2; border-radius: 9px; background: #fff; touch-action: none; cursor: crosshair; }
     .file-box { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #f7faf7; }
     .upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-start: 10px; }
@@ -163,7 +165,12 @@
         <fieldset id="staff-fields" aria-label="פרטי הקליטה"></fieldset>
         <fieldset id="signing" class="card" hidden disabled aria-labelledby="signing-heading">
           <h2 id="signing-heading">אישור וחתימה</h2>
-          <details><summary id="terms-title">תנאי ההסכם</summary><p class="terms" id="signing-terms"></p></details>
+          <div class="declaration-heading">
+            <h3 id="terms-title">תנאי ההסכם</h3>
+            <button type="button" class="secondary" id="edit-declaration" hidden>עריכת נוסח ההצהרה</button>
+          </div>
+          <p class="terms" id="signing-terms" aria-labelledby="terms-title"></p>
+          <p id="declaration-feedback" class="help" role="status" hidden></p>
           <div class="fields">
             <div class="wide"><label for="signer-name">שם מלא של החותם</label>
               <input class="control" id="signer-name" required minlength="2" maxlength="240" dir="auto"></div>
@@ -210,6 +217,20 @@
     <p id="navigation-status" role="status"></p>
     <footer class="site-credit">הטופס נבנה על-ידי <a href="https://www.shaharsolutions.com/" target="_blank" rel="noopener noreferrer">שחר פתרונות דיגיטליים</a></footer>
   </main>
+  <dialog id="declaration-dialog" aria-labelledby="declaration-editor-heading">
+    <form id="declaration-editor">
+      <h2 id="declaration-editor-heading">עריכת נוסח ההצהרה</h2>
+      <p class="help">הנוסח השמור יוצג בטפסים חדשים.</p>
+      <label for="declaration-draft">נוסח ההצהרה</label>
+      <textarea class="control" id="declaration-draft" required rows="12"></textarea>
+      <p id="declaration-error" class="status" role="alert"></p>
+      <div class="actions">
+        <button class="primary" id="save-declaration" type="submit">שמירת נוסח</button>
+        <button class="secondary" id="reload-declaration" type="button" hidden>טעינת הנוסח העדכני</button>
+        <button class="secondary" id="close-declaration" type="button">ביטול</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="file-dialog" aria-labelledby="file-heading">
     <h2 id="file-heading">תצוגת קובץ</h2>
     <div id="preview-content"></div>
@@ -276,6 +297,73 @@
     }
     byId('clear-signature').onclick = clearSignature;
     for (const id of ['signer-name', 'accept-terms']) byId(id).addEventListener('input', () => { dirty = true; });
+
+    function showDeclaration(declaration) {
+      const changed = config.signing?.version !== declaration.version;
+      const signed = hasSignature || byId('accept-terms').checked;
+      config.signing = declaration;
+      byId('terms-title').textContent = declaration.title;
+      byId('signing-terms').textContent = declaration.terms;
+      byId('signing-acceptance').textContent = declaration.acceptance;
+      if (changed) {
+        clearSignature();
+        byId('accept-terms').checked = false;
+      }
+      return changed && signed;
+    }
+
+    const declarationDialog = byId('declaration-dialog');
+    const declarationDraft = byId('declaration-draft');
+    const saveDeclaration = byId('save-declaration');
+    const reloadDeclaration = byId('reload-declaration');
+    const closeDeclaration = byId('close-declaration');
+    const declarationError = byId('declaration-error');
+    let declarationBase;
+    function loadDeclarationDraft() {
+      declarationDraft.value = config.signing.terms;
+      declarationBase = config.signing.version;
+      declarationError.textContent = '';
+      saveDeclaration.disabled = false;
+      reloadDeclaration.hidden = true;
+      declarationDraft.focus();
+    }
+    byId('edit-declaration').onclick = () => {
+      if (busy || !config.canEditDeclaration || config.publicForm) return;
+      declarationDialog.showModal();
+      loadDeclarationDraft();
+    };
+    closeDeclaration.onclick = () => declarationDialog.close();
+    reloadDeclaration.onclick = loadDeclarationDraft;
+    declarationDialog.addEventListener('cancel', event => {
+      if (closeDeclaration.disabled) event.preventDefault();
+    });
+    byId('declaration-editor').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!config.canEditDeclaration || config.publicForm || saveDeclaration.disabled) return;
+      declarationError.textContent = '';
+      saveDeclaration.disabled = closeDeclaration.disabled = true;
+      try {
+        const result = await rpc('saveZamirDeclaration', declarationDraft.value, declarationBase);
+        if (!result.ok) {
+          declarationError.textContent = result.error || 'לא ניתן היה לשמור את הנוסח. אפשר לנסות שוב.';
+          if (result.signing) {
+            showDeclaration(result.signing);
+            reloadDeclaration.hidden = false;
+          }
+          return;
+        }
+        const shouldSignAgain = showDeclaration(result.signing);
+        const feedback = byId('declaration-feedback');
+        feedback.textContent = shouldSignAgain ? 'הנוסח נשמר. יש לאשר את הנוסח החדש ולחתום שוב.' : 'הנוסח נשמר.';
+        feedback.hidden = false;
+        declarationDialog.close();
+      } catch (_) {
+        declarationError.textContent = 'לא ניתן היה לשמור את הנוסח. אפשר לנסות שוב.';
+      } finally {
+        closeDeclaration.disabled = false;
+        saveDeclaration.disabled = !reloadDeclaration.hidden;
+      }
+    });
     let dirty = false;
     let navigation = 0;
     let searchSequence = 0;
@@ -321,6 +409,7 @@
 
     async function rpc(method, ...args) {
       if (config.preview) {
+        if (method === 'saveZamirDeclaration') return {ok: true, signing: {...config.signing, terms: args[0].trim(), version: crypto.randomUUID()}};
         if (method === 'stageAttachment') return {reference: crypto.randomUUID()};
         if (method === 'searchZamirStaffRecords') return {total: 0, results: []};
         if (method === 'getZamirStaffRecord') return demo.get(args[0]) || {error: 'הטופס המבוקש לא נמצא.'};
@@ -1077,6 +1166,7 @@
       }
       if (!result?.ok) {
         error.textContent = result?.error || 'השמירה לא הושלמה. נסו שוב.';
+        if (result?.signing) showDeclaration(result.signing);
         if (!uploadingFailed && result?.field && attachments.has(result.field)) {
           for (const file of attachments.get(result.field).entries()) {
             if (file.file) file.reference = null;
@@ -1122,9 +1212,9 @@
     byId('intake-audience').hidden = Boolean(config.publicForm);
     byId('trial-message').hidden = !config.trial;
     if (config.signing) {
-      byId('terms-title').textContent = config.signing.title;
-      byId('signing-terms').textContent = config.signing.terms;
-      byId('signing-acceptance').textContent = config.signing.acceptance;
+      showDeclaration(config.signing);
+      byId('edit-declaration').hidden = !config.canEditDeclaration || Boolean(config.publicForm);
+      declarationDraft.maxLength = config.declarationMaxLength || 3500;
     }
     renderStaff();
     resetIntake();
