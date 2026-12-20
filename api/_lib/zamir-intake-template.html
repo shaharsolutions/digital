@@ -974,7 +974,7 @@
           return;
         }
         path(formHash(record.id, edit));
-        if (edit) {
+        if (edit && !record.filingPending) {
           resetIntake(record);
           return;
         }
@@ -984,6 +984,7 @@
           ? ' · עודכן ב־' + displayTimestamp(record.updatedAt) : '');
         byId('review').hidden = !record.review;
         byId('record-filing').hidden = !record.filingPending;
+        byId('record-filing').textContent = record.agreementUrl ? 'ה־PDF החתום מוכן. משלים את התיוק במאגר…' : 'הטופס נשמר. הכנת ה־PDF והמסמכים נמשכת ברקע.';
         byId('edit-record').disabled = Boolean(record.filingPending);
         const approve = byId('approve-record');
         approve.hidden = !record.pendingPublicReview;
@@ -1025,7 +1026,7 @@
           item.append(link || node('span', entry.name + ' · המסמך אינו זמין'));
           return item;
         }));
-        if (!documents.length) byId('record-files').append(node('li', 'אין מסמכים מצורפים.'));
+        if (!documents.length && !record.filingPending) byId('record-files').append(node('li', 'אין מסמכים מצורפים.'));
         showScreen('record-screen', 'record-heading');
       } catch (_) {
         if (sequence === navigation) byId('navigation-error').textContent = 'לא ניתן לפתוח את הטופס כרגע. נסו שוב.';
@@ -1167,6 +1168,9 @@
             field.entries().map(file => file.id ? {id: file.id} : inline.has(file)
               ? {encoded: inline.get(file), name: file.name} : {reference: file.reference, name: file.name})]));
           status.textContent = 'שומר את הטופס…';
+          if (config.fastIntake && payload.deferFiling && entries.every(([, file]) => inline.has(file))) {
+            payload.fastAction = 'accept';
+          }
           result = await rpc('saveZamirStaffRecord', payload, files);
         }
       } catch (_) {
@@ -1200,19 +1204,38 @@
       byId('success-time').textContent = 'מועד השליחה ' + displayTimestamp(result.timestamp);
       const filingStatus = byId('filing-status');
       filingStatus.textContent = result.filingPending ? 'מכין את ה־PDF החתום…' : '';
+      byId('open-saved').disabled = false;
       byId('edit-saved').disabled = Boolean(result.filingPending);
       showScreen('success', 'success-heading');
       if (result.filingPending) {
         const sequence = navigation;
-        rpc('saveZamirStaffRecord', payload, files).then(finished => {
-          if (finished?.ok && result.id === savedId && !byId('record-screen').hidden && !dirty) {
-            return showRecord(result.id);
+        let pdfReady = false;
+        async function finish() {
+          if (!result.queued) return rpc('saveZamirStaffRecord', payload, files);
+          const pdf = await rpc('saveZamirStaffRecord', {requestId: payload.requestId, fastAction: 'pdf'});
+          if (!pdf?.ok) throw new Error('PDF pending');
+          pdfReady = true;
+          if (navigation === sequence) {
+            filingStatus.textContent = 'ה־PDF החתום מוכן. ';
+            const link = !config.publicForm && privateDriveLink(pdf.agreementUrl, 'פתיחת ה־PDF');
+            if (link) filingStatus.append(link, ' ');
+            filingStatus.append(node('span', 'משלים את התיוק במאגר…'));
           }
+          return rpc('saveZamirStaffRecord', {requestId: payload.requestId, fastAction: 'file'});
+        }
+        finish().then(finished => {
+          if (!finished?.ok) throw new Error('Filing pending');
+          if (result.id === savedId && !byId('record-screen').hidden && !dirty) return showRecord(result.id);
           if (navigation !== sequence) return;
-          filingStatus.textContent = finished?.ok ? 'ה־PDF החתום מוכן.' : 'ה־PDF עדיין בהכנה.';
-          byId('edit-saved').disabled = !finished?.ok;
+          filingStatus.textContent = 'ה־PDF החתום מוכן. ';
+          const link = !config.publicForm && privateDriveLink(finished.agreementUrl, 'פתיחת ה־PDF');
+          if (link) filingStatus.append(link, ' ');
+          if (result.queued) filingStatus.append('התיוק הושלם.');
+          byId('open-saved').disabled = byId('edit-saved').disabled = false;
         }).catch(() => {
-          if (navigation === sequence) filingStatus.textContent = 'ה־PDF עדיין בהכנה.';
+          if (navigation !== sequence) return;
+          if (pdfReady) filingStatus.querySelector('span').textContent = 'התיוק יושלם ברקע.';
+          else filingStatus.textContent = 'הטופס נשמר. הכנת ה־PDF תימשך ברקע.';
         });
       }
     });
