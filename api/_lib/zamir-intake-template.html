@@ -1129,12 +1129,23 @@
       busy = fields.disabled = byId('submit-intake').disabled = true;
       signing.disabled = true;
       const entries = [...attachments].flatMap(([kind, field]) => field.entries().map(file => [kind, file]));
-      const pending = entries.filter(([, file]) => file.file && !file.reference);
-      status.textContent = pending.length ? 'מעלה את הקבצים…' : 'שומר את הטופס…';
+      const unstaged = entries.filter(([, file]) => file.file && !file.reference);
+      status.textContent = 'שומר את הטופס…';
       let result;
       let files;
       let uploadingFailed = false;
       try {
+        const inline = new Map();
+        // Leave room below the relay's RPC limit for file names and the signature.
+        let budget = Math.min(config.inlineUploadChars || 0, 460 * 1024 - new TextEncoder().encode(JSON.stringify(payload)).length);
+        for (const [, file] of unstaged) {
+          const source = file.optimized || file.file;
+          const length = 4 * Math.ceil(source.size / 3);
+          if (length > budget) continue;
+          inline.set(file, await encodeFile(source));
+          budget -= length;
+        }
+        const pending = unstaged.filter(([, file]) => !inline.has(file));
         for (let offset = 0; offset < pending.length && !result; offset += 2) {
           const batch = pending.slice(offset, offset + 2);
           status.textContent = 'מעלה קבצים (' + Math.min(offset + batch.length, pending.length) + ' מתוך ' + pending.length + ')…';
@@ -1153,7 +1164,8 @@
         }
         if (!result) {
           files = Object.fromEntries([...attachments].map(([kind, field]) => [kind,
-            field.entries().map(file => file.id ? {id: file.id} : {reference: file.reference, name: file.name})]));
+            field.entries().map(file => file.id ? {id: file.id} : inline.has(file)
+              ? {encoded: inline.get(file), name: file.name} : {reference: file.reference, name: file.name})]));
           status.textContent = 'שומר את הטופס…';
           result = await rpc('saveZamirStaffRecord', payload, files);
         }
