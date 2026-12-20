@@ -33,6 +33,7 @@
     .hero p { margin: 0; color: #e0ede5; }
     .hero-session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; }
     .logout { min-height: 44px; padding: 6px 10px; border: 1px solid #aabeb2; color: #fff; background: transparent; }
+    .staff-login { align-content: center; }
     .hero h1 { margin: 10px 0 7px; font-size: clamp(1.75rem, 5vw, 2.45rem); }
     .trial { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: baseline; margin: 14px 0 20px; padding: 12px 16px; border: 1px solid #e3d5aa; border-radius: 12px; color: #594618; background: #fffbec; font-size: .9rem; line-height: 1.5; }
     progress { width: 100%; height: 6px; border: 0; display: block; appearance: none; background: #dbe6dd; border-radius: 6px; overflow: hidden; color: var(--brand); margin-block-end: 15px; }
@@ -131,12 +132,13 @@
       <div class="hero-session">
         <p>פנסיון משפחתי זמיר · חוף דדו, חיפה</p>
         <form id="logout-form" action="/zamirdogs?session=out" method="post" hidden><button class="logout">יציאה</button></form>
+        <a class="logout staff-login" id="staff-login" href="/zamirdogs?session=start" hidden>כניסת צוות</a>
       </div>
       <h1>קליטת אורחים</h1>
-      <p>לשימוש צוות הפנסיון</p>
+      <p id="intake-audience">לשימוש צוות הפנסיון</p>
     </header>
     <p class="trial" id="trial-message" hidden>סביבת בדיקה · השתמשו בפרטי דוגמה בלבד</p>
-    <nav aria-label="ניווט צוות">
+    <nav id="staff-nav" aria-label="ניווט צוות">
       <button type="button" class="secondary" id="new-form">יצירת טופס חדש</button>
       <button type="button" class="secondary" id="search-button">חיפוש במאגר</button>
     </nav>
@@ -179,7 +181,10 @@
       <dl class="summary" id="record-values"></dl>
       <h3>מסמכים מצורפים</h3>
       <ul id="record-files" class="attachment-list"></ul>
-      <div class="actions"><button type="button" class="primary" id="edit-record">עריכת הטופס</button></div>
+      <div class="actions">
+        <button type="button" class="primary" id="edit-record">עריכת הטופס</button>
+        <button type="button" class="secondary" id="approve-record" hidden>אישור ושיוך למאגר</button>
+      </div>
     </section>
     <p class="status" id="navigation-error" role="alert"></p>
     <p id="navigation-status" role="status"></p>
@@ -204,7 +209,7 @@
     const documentPicker = Object.values(imageTypes).filter((type, index, all) => all.indexOf(type) === index).join(',') +
       ',.jpg,.jpeg,.png,.webp,.heic,.heif';
     let photoQueue = Promise.resolve();
-    let requestId = crypto.randomUUID();
+    let requestId = config.requestId || crypto.randomUUID();
     let selectedRecord;
     let savedId;
     let busy = false;
@@ -270,7 +275,8 @@
       }
       const upload = method === 'stageAttachment';
       const response = await fetch('/api/zamir-intake', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({method: upload ? 'prepareZamirStaffAttachment' : method, args: upload ? args.slice(0, 2) : args}),
+        body: JSON.stringify({method: upload ? 'prepareZamirStaffAttachment' : method,
+          args: upload ? args.slice(0, 2) : args, publicToken: config.publicToken}),
         signal: AbortSignal.timeout?.(60000)});
       const result = await response.json();
       if (!upload || result.error) return result;
@@ -732,6 +738,12 @@
       event.returnValue = '';
     });
     byId('logout-form').addEventListener('submit', event => { if (!allowLeave()) event.preventDefault(); });
+    byId('staff-login').addEventListener('click', event => {
+      if (!allowLeave()) return event.preventDefault();
+      if (new URLSearchParams(location.hash.slice(1)).has('form')) {
+        sessionStorage.setItem('zamir-record-after-login', location.hash);
+      }
+    });
     byId('file-dialog').addEventListener('close', () => {
       byId('preview-content').replaceChildren();
       byId('open-file').removeAttribute('href');
@@ -741,11 +753,11 @@
       form.reset();
       selectedRecord = record;
       touched.clear();
-      requestId = crypto.randomUUID();
+      requestId = config.requestId || crypto.randomUUID();
       dirty = false;
       byId('staff-status').textContent = byId('staff-error').textContent = '';
       byId('intake-heading').textContent = record ? 'עריכת טופס קליטה' : 'טופס קליטה חדש';
-      byId('submit-intake').textContent = record ? 'שמירת שינויים' : 'שמירת הטופס';
+      byId('submit-intake').textContent = config.publicForm ? 'שליחת הטופס' : record ? 'שמירת שינויים' : 'שמירת הטופס';
       byId('cancel-edit').hidden = !record;
       for (const element of fields.querySelectorAll('input, textarea')) {
         element.setCustomValidity('');
@@ -771,6 +783,10 @@
 
     function beginNew() {
       if (!allowLeave()) return;
+      if (config.publicForm) {
+        location.reload();
+        return;
+      }
       navigation++;
       path();
       resetIntake();
@@ -807,6 +823,27 @@
         byId('record-timestamps').textContent = 'נשלח ב־' + displayTimestamp(record.timestamp) + (record.updatedAt
           ? ' · עודכן ב־' + displayTimestamp(record.updatedAt) : '');
         byId('review').hidden = !record.review;
+        const approve = byId('approve-record');
+        approve.hidden = !record.pendingPublicReview;
+        approve.onclick = async () => {
+          if (!window.confirm('לשייך את הטופס למאגר הלקוחות לפי הפרטים המוצגים?')) return;
+          approve.disabled = true;
+          const status = byId('navigation-status');
+          const error = byId('navigation-error');
+          status.textContent = 'משייך את הטופס למאגר…';
+          error.textContent = '';
+          try {
+            const result = await rpc('approveZamirPublicRecord', record.id, record.revision);
+            if (sequence !== navigation) return;
+            if (!result.ok) error.textContent = result.error || 'השיוך לא הושלם. אפשר לנסות שוב.';
+            else await showRecord(record.id);
+          } catch (_) {
+            if (sequence === navigation) error.textContent = 'השיוך לא הושלם. אפשר לנסות שוב.';
+          } finally {
+            if (sequence === navigation) status.textContent = '';
+            approve.disabled = false;
+          }
+        };
         byId('record-values').replaceChildren(...record.details.map(({title, value}) => {
           const item = node('div');
           const isDate = dateFields.has(title);
@@ -963,18 +1000,29 @@
       }
       dirty = false;
       savedId = result.id;
-      path(formHash(savedId));
-      byId('success-heading').textContent = selectedRecord ? 'השינויים נשמרו' : 'הטופס נשמר';
+      path(config.publicForm ? '' : formHash(savedId));
+      byId('success-heading').textContent = config.publicForm ? 'הטופס נשלח לפנסיון' : selectedRecord ? 'השינויים נשמרו' : 'הטופס נשמר';
       byId('success-time').textContent = 'מועד השליחה ' + displayTimestamp(result.timestamp);
       showScreen('success', 'success-heading');
     });
 
-    byId('logout-form').hidden = !config.hosted;
+    byId('logout-form').hidden = !config.hosted || config.publicForm;
+    byId('staff-login').hidden = !config.publicForm;
+    byId('staff-nav').hidden = Boolean(config.publicForm);
+    byId('open-saved').hidden = byId('edit-saved').hidden = Boolean(config.publicForm);
+    byId('intake-audience').hidden = Boolean(config.publicForm);
     byId('trial-message').hidden = !config.trial;
     renderStaff();
     resetIntake();
     const initial = new URLSearchParams(location.hash.slice(1));
-    if (initial.has('form')) showRecord(initial.get('form'), initial.get('edit') === '1');
+    if (config.publicForm) {
+      if (initial.has('form')) byId('navigation-status').textContent = 'לפתיחת טופס שמור, עברו לכניסת צוות.';
+    } else {
+      const stored = config.hosted ? sessionStorage.getItem('zamir-record-after-login') : '';
+      if (stored) sessionStorage.removeItem('zamir-record-after-login');
+      const target = initial.has('form') || !stored ? initial : new URLSearchParams(stored.slice(1));
+      if (target.has('form')) showRecord(target.get('form'), target.get('edit') === '1');
+    }
   </script>
 </body>
 </html>
