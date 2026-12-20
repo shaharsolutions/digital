@@ -650,12 +650,17 @@
 
       actions.append(camera.wrapper, upload.wrapper);
       field.append(legend, details, actions, replacement.wrapper);
-      if (vaccine || kind === 'identity') {
+      const pasteLabel = {
+        vaccine: 'אזור הדבקת תמונת חיסונים',
+        identity: 'אזור הדבקת צילום תעודת זהות',
+        dog: 'אזור הדבקת תמונת הכלב',
+      }[kind];
+      if (pasteLabel) {
         const pasteButton = button('הדבקה מלוח ההעתקה');
         const pasteTarget = node('div', '', 'paste-target control');
         pasteTarget.contentEditable = 'true';
         pasteTarget.setAttribute('role', 'textbox');
-        pasteTarget.setAttribute('aria-label', vaccine ? 'אזור הדבקת תמונת חיסונים' : 'אזור הדבקת צילום תעודת זהות');
+        pasteTarget.setAttribute('aria-label', pasteLabel);
         pasteTarget.dataset.placeholder = 'אפשר להדביק כאן עם Ctrl+V, עם Cmd+V או מתפריט ההדבקה';
         pasteTarget.spellcheck = false;
         const pickImages = source => [...source].filter(file => file?.type.startsWith('image/'));
