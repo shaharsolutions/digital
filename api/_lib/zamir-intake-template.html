@@ -639,6 +639,7 @@
               render();
             });
           }
+          if (limit === 1) break;
         }
         if (added) {
           dirty = true;
@@ -649,12 +650,12 @@
 
       actions.append(camera.wrapper, upload.wrapper);
       field.append(legend, details, actions, replacement.wrapper);
-      if (vaccine) {
+      if (vaccine || kind === 'identity') {
         const pasteButton = button('הדבקה מלוח ההעתקה');
         const pasteTarget = node('div', '', 'paste-target control');
         pasteTarget.contentEditable = 'true';
         pasteTarget.setAttribute('role', 'textbox');
-        pasteTarget.setAttribute('aria-label', 'אזור הדבקת תמונת חיסונים');
+        pasteTarget.setAttribute('aria-label', vaccine ? 'אזור הדבקת תמונת חיסונים' : 'אזור הדבקת צילום תעודת זהות');
         pasteTarget.dataset.placeholder = 'אפשר להדביק כאן עם Ctrl+V, עם Cmd+V או מתפריט ההדבקה';
         pasteTarget.spellcheck = false;
         const pickImages = source => [...source].filter(file => file?.type.startsWith('image/'));
