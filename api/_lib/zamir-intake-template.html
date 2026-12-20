@@ -52,6 +52,10 @@
     .fields > :not(.wide) > .help { margin-block-end: 0; }
     .control { width: 100%; min-height: 46px; display: block; margin-block-start: 7px; padding: 9px 11px; border: 1px solid #aabeb2; color: var(--ink); background: #fff; border-radius: 9px; font: inherit; }
     .control[dir=ltr] { text-align: start; }
+    .date-controls { position: relative; display: flex; align-items: stretch; gap: 6px; margin-block-start: 7px; }
+    .date-controls .control { flex: 1; min-width: 0; margin: 0; }
+    .date-controls button { padding-inline: 9px; white-space: nowrap; font-size: .86rem; }
+    .date-picker { position: absolute; inset-inline-end: 0; inset-block-end: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     textarea.control { min-height: 92px; resize: vertical; }
     .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 9px; }
     .choice { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; font-weight: 500; }
@@ -209,6 +213,30 @@
     let searchSequence = 0;
     const demo = new Map();
     const touched = new Set();
+    const dateFields = new Set(config.items.filter(([type]) => type === 'date').map(([, title]) => title));
+    const timestampFormat = new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Jerusalem', day: '2-digit',
+      month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+
+    function dateIso(value) {
+      const parts = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(value) || /^(\d{2})(\d{2})(\d{4})$/.exec(value);
+      const iso = parts ? [parts[3], parts[2].padStart(2, '0'), parts[1].padStart(2, '0')].join('-') : value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+      const date = new Date(iso);
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : '';
+    }
+
+    function displayDate(value) {
+      const iso = dateIso(value);
+      return iso ? iso.split('-').reverse().join('/') : value;
+    }
+
+    function displayTimestamp(value) {
+      if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+        const date = new Date(value);
+        if (Number.isFinite(date.getTime())) return timestampFormat.format(date).replace(', ', ' ');
+      }
+      return String(value || '').replace(/^(\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})(?=$|[ ,])/, displayDate);
+    }
 
     function node(tag, text = '', className = '') {
       const element = document.createElement(tag);
@@ -234,7 +262,7 @@
           name && Object.hasOwn(form, name)).map(([, , , , , name]) => [name, form[name]]))};
         const details = config.items.filter(([, , , , , name]) => values[name])
           .map(([, title, , , , name]) => ({title, value: values[name]}));
-        const timestamp = new Intl.DateTimeFormat('he-IL', {dateStyle: 'short', timeStyle: 'short'}).format(new Date());
+        const timestamp = displayTimestamp(new Date().toISOString());
         demo.set(id, {id, revision: id, timestamp: demo.get(id)?.timestamp || timestamp, updatedAt: form.id ? new Date().toISOString() : '',
           values, details, attachments: Object.fromEntries([...attachments].map(([kind, field]) => [kind,
             field.entries().map(file => ({id: file.id || file.reference, name: file.name, unavailable: true}))]))});
@@ -336,7 +364,7 @@
         control.rows = 3;
         control.maxLength = 1800;
       } else {
-        control.type = ({date: 'date', time: 'time', email: 'email'})[type] ||
+        control.type = ({time: 'time', email: 'email'})[type] ||
           (phone && type !== 'strict-phone' ? 'tel' : 'text');
         control.maxLength = phone ? 24 : 240;
         if (rule) control.pattern = rule.pattern;
@@ -350,10 +378,44 @@
             ageNumeric && !ageNumeric.test(control.value) ? rule.formatMessage : rule?.message || 'יש להזין 9 ספרות.');
         });
         control.addEventListener('input', () => control.setCustomValidity(''));
+        if (type === 'date') {
+          control.dataset.date = '';
+          control.placeholder = 'DD/MM/YYYY';
+          control.setAttribute('aria-describedby', name + '-help');
+          control.inputMode = 'numeric';
+          control.addEventListener('input', () => {
+            const value = control.value.trim();
+            control.setCustomValidity(value && !dateIso(value) ? 'יש להזין תאריך תקין בפורמט DD/MM/YYYY.' : '');
+            if (/^\d{8}$/.test(value)) control.value = displayDate(value);
+          });
+          control.addEventListener('change', () => { control.value = displayDate(control.value.trim()); });
+        }
       }
-      field.append(prompt, control);
-      if (help) {
-        const details = node('p', help, 'help');
+      field.append(prompt);
+      if (type === 'date') {
+        const picker = node('input', '', 'date-picker');
+        picker.type = 'date';
+        picker.tabIndex = -1;
+        picker.setAttribute('aria-hidden', 'true');
+        const dates = node('div', '', 'date-controls');
+        dates.append(control);
+        if (typeof picker.showPicker === 'function') {
+          const open = button('לוח שנה');
+          open.setAttribute('aria-label', 'בחירת ' + title);
+          open.addEventListener('click', () => {
+            picker.value = dateIso(control.value.trim());
+            try { picker.showPicker(); } catch (_) { control.focus(); }
+          });
+          picker.addEventListener('change', () => {
+            control.value = displayDate(picker.value);
+            control.dispatchEvent(new Event('input', {bubbles: true}));
+          });
+          dates.append(open, picker);
+        }
+        field.append(dates);
+      } else field.append(control);
+      if (help || type === 'date') {
+        const details = node('p', help || 'יום, חודש ושנה. לדוגמה 02/01/2027.', 'help');
         details.id = name + '-help';
         control.setAttribute('aria-describedby', details.id);
         field.append(details);
@@ -693,7 +755,7 @@
         if (!element.dataset.originalRequired) element.dataset.originalRequired = String(element.required);
         element.required = !record && element.dataset.originalRequired === 'true';
         if (element.type === 'radio') element.checked = element.value === value;
-        else element.value = value;
+        else element.value = element.hasAttribute('data-date') ? displayDate(value) : value;
       }
       for (const [kind, attachment] of attachments) attachment.reset(record?.attachments[kind] || []);
       showScreen('intake-screen', 'intake-heading');
@@ -742,13 +804,14 @@
         }
         dirty = false;
         savedId = record.id;
-        byId('record-timestamps').textContent = 'נשלח ב־' + record.timestamp + (record.updatedAt
-          ? ' · עודכן ב־' + new Intl.DateTimeFormat('he-IL', {timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short'}).format(new Date(record.updatedAt)) : '');
+        byId('record-timestamps').textContent = 'נשלח ב־' + displayTimestamp(record.timestamp) + (record.updatedAt
+          ? ' · עודכן ב־' + displayTimestamp(record.updatedAt) : '');
         byId('review').hidden = !record.review;
         byId('record-values').replaceChildren(...record.details.map(({title, value}) => {
           const item = node('div');
-          const data = node('dd', value);
-          data.dir = 'auto';
+          const isDate = dateFields.has(title);
+          const data = node('dd', isDate ? displayDate(value) : value);
+          data.dir = isDate || title === 'מועד החתימה' ? 'ltr' : 'auto';
           item.append(node('dt', title), data);
           return item;
         }));
@@ -795,7 +858,7 @@
           : 'לא נמצאו תוצאות. נסו לחפש לפי פרט אחר.';
         byId('search-results').replaceChildren(...result.results.map(record => {
           const item = node('li');
-          const owner = node('p', [record.owner, record.phone, record.key, record.timestamp].filter(Boolean).join(' · '));
+          const owner = node('p', [record.owner, record.phone, record.key, displayTimestamp(record.timestamp)].filter(Boolean).join(' · '));
           const controls = node('div', '', 'actions');
           if (record.id) {
             const open = button('פתיחת הטופס');
@@ -837,6 +900,12 @@
         return;
       }
       const values = Object.fromEntries(new FormData(form));
+      for (const control of fields.querySelectorAll('[data-date]')) {
+        const iso = dateIso(control.value.trim());
+        if (!iso) continue;
+        values[control.name] = iso;
+        control.value = displayDate(iso);
+      }
       const payload = {requestId};
       if (selectedRecord) {
         for (const name of touched) {
@@ -896,7 +965,7 @@
       savedId = result.id;
       path(formHash(savedId));
       byId('success-heading').textContent = selectedRecord ? 'השינויים נשמרו' : 'הטופס נשמר';
-      byId('success-time').textContent = 'מועד השליחה ' + result.timestamp;
+      byId('success-time').textContent = 'מועד השליחה ' + displayTimestamp(result.timestamp);
       showScreen('success', 'success-heading');
     });
 
