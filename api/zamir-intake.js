@@ -4,13 +4,13 @@ const {join} = require('node:path');
 
 const ORIGIN = 'https://shaharsolutions.com';
 const FORM_PATH = '/zamirdogs';
+// The Apps Script endpoint is public routing metadata. The relay authenticates every staff request.
+const STAFF_RELAY = 'https://script.google.com/macros/s/AKfycbzR46l7EVEpPlMdPlZ-rcqlih9JJnxrrX1ODfr21bhCCiQ_pBRoQWl1jcQm217BRlk3/exec';
 const GOOGLE_LOGIN = 'https://script.google.com/macros/s/AKfycbzBGmoRP_Ftlj7cH2lr1bn9dDF_z7nfJ0YfiIsaVZCBJkdHhuOFwt-8xh5LYk6qFsN-hw/exec';
 const SESSION_COOKIE = '__Host-zamir-session';
 const LOGIN_COOKIE = '__Host-zamir-login';
-const GUEST_COOKIE = '__Host-zamir-intake';
 const METHODS = new Set([
-  'beginZamirSigning', 'sealZamirSignature', 'resumeZamirStaff', 'unlockZamirStaff',
-  'submitZamirInternalIntake', 'prepareAttachment',
+  'getZamirStaffRecord', 'searchZamirStaffRecords', 'saveZamirStaffRecord', 'prepareZamirStaffAttachment',
 ]);
 const TEMPLATE = readFileSync(join(__dirname, '_lib', 'zamir-intake-template.html'), 'utf8');
 
@@ -81,15 +81,14 @@ function page(title, text, signIn, origin, footer = '') {
 }
 
 function createZamirHandler({
-  origin = ORIGIN,
-  loginUrl = GOOGLE_LOGIN,
-  relayUrl = process.env.ZAMIR_RELAY_URL,
-  guestKey = process.env.ZAMIR_TEMP_INTAKE_KEY,
+  origin = process.env.ZAMIR_SITE_ORIGIN || ORIGIN,
+  loginUrl = process.env.ZAMIR_GOOGLE_LOGIN_URL || GOOGLE_LOGIN,
+  relayUrl = process.env.ZAMIR_STAFF_RELAY_URL || (origin === ORIGIN ? STAFF_RELAY : process.env.ZAMIR_RELAY_URL),
   request = globalThis.fetch,
 } = {}) {
-  const validRelay = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(relayUrl || '');
+  const googleDeployment = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+  const validRelay = googleDeployment.test(relayUrl || '') && googleDeployment.test(loginUrl);
   const allowedHost = new URL(origin).host;
-  const guestEnabled = /^[a-f0-9]{64}$/.test(guestKey || '');
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Referrer-Policy', 'no-referrer');
@@ -98,10 +97,6 @@ function createZamirHandler({
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; frame-src blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com");
     const action = req.query?.session;
     const session = getCookie(req, SESSION_COOKIE);
-    const guestId = getCookie(req, GUEST_COOKIE);
-    const guestIdentity = id => ({
-      guest: 'guest:' + crypto.createHmac('sha256', guestKey).update(id).digest('hex'), guestKey,
-    });
     const sendPage = (status, content) => res.status(status).setHeader('Content-Type', 'text/html; charset=utf-8').send(content);
     const signIn = () => sendPage(200, page('קליטת אורחים', 'הכניסה מיועדת לצוות הפנסיון בלבד.', true, origin));
     const redirect = destination => res.status(303).setHeader('Location', destination).end();
@@ -162,42 +157,25 @@ function createZamirHandler({
         return redirect(FORM_PATH);
       }
       if (req.method === 'GET') {
-        let reply = session ? await relay({action: 'page', session}) : {status: 401};
-        const cookies = [];
-        const guest = reply.status === 401 && guestEnabled;
-        if (reply.status === 401 && session) cookies.push(secureCookie(SESSION_COOKIE, '', 0));
-        if (guest) {
-          const id = /^[a-f0-9]{64}$/.test(guestId) ? guestId : crypto.randomBytes(32).toString('hex');
-          reply = await relay({action: 'page', ...guestIdentity(id)});
-          if (reply.status !== 200) throw new Error('Temporary intake unavailable');
-          cookies.push(secureCookie(GUEST_COOKIE, id, 14400));
+        const reply = session ? await relay({action: 'page', session}) : {status: 401};
+        if (reply.status === 401) {
+          if (session) res.setHeader('Set-Cookie', secureCookie(SESSION_COOKIE, '', 0));
+          return signIn();
         }
-        if (cookies.length) res.setHeader('Set-Cookie', cookies);
-        if (reply.status === 401) return signIn();
-        if (reply.status !== 200 || !reply.data) throw new Error('Page unavailable');
+        if (reply.status !== 200 || reply.data?.protocol !== 2) throw new Error('Page unavailable');
         res.setHeader('Referrer-Policy', 'same-origin');
-        const configuration = JSON.stringify({...reply.data, hosted: true, guest, uploadUrl: relayUrl}).replace(/</g, '\\u003c');
+        const configuration = JSON.stringify({...reply.data, hosted: true, uploadUrl: relayUrl}).replace(/</g, '\\u003c');
         return sendPage(200, TEMPLATE.replace('href="./favicon.png"', 'href="/zamirdogs/favicon.png"')
           .replace('/* FORM_CONFIGURATION */ null', () => configuration));
       }
       if (req.method !== 'POST') return res.status(405).end();
-      const guest = !session && guestEnabled && /^[a-f0-9]{64}$/.test(guestId);
-      if (!session && !guest) return res.status(401).json({error: 'יש לרענן את הדף כדי לפתוח את הטופס מחדש.'});
+      if (!session) return res.status(401).json({error: 'יש לרענן את הדף כדי לפתוח את הטופס מחדש.'});
       const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-      if (!METHODS.has(input?.method) || !Array.isArray(input.args) || input.args.length > 3 ||
+      if (!METHODS.has(input?.method) || !Array.isArray(input.args) || input.args.length > 2 ||
           Buffer.byteLength(JSON.stringify(input.args)) > 500 * 1024) {
         return res.status(400).json({error: 'לא ניתן להשלים את הפעולה.'});
       }
-      if (input.method === 'beginZamirSigning' || input.method === 'submitZamirInternalIntake') {
-        const field = n => String(input.args[0]?.['question-' + n] ?? '').trim();
-        const start = field(21), end = field(23), from = field(22), until = field(24);
-        if (start && end && end < start)
-          return res.status(200).json({field: 'question-23', error: 'תאריך העזיבה לא יכול להיות לפני תאריך ההגעה.'});
-        if (start && end === start && from && until && until < from)
-          return res.status(200).json({field: 'question-24', error: 'באותו יום שעת העזיבה לא יכולה להיות לפני שעת ההגעה.'});
-      }
-      const identity = guest ? guestIdentity(guestId) : {session};
-      const reply = await relay({action: 'rpc', ...identity, method: input.method, args: input.args});
+      const reply = await relay({action: 'rpc', session, method: input.method, args: input.args});
       if (reply.status === 401) return res.status(401).json({error: 'הכניסה לצוות נדרשת. רעננו את הדף כדי להתחבר.'});
       return res.status(reply.status === 200 ? 200 : 400).json(reply.data || {error: reply.error});
     } catch (_) {

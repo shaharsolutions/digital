@@ -92,23 +92,24 @@
     .file-preview img { width: 68px; height: 56px; object-fit: cover; border-radius: 7px; outline: 1px solid oklch(0 0 0 / .1); }
     .file-preview output { margin: 0; }
     .inline-checkbox { padding-inline: 9px; }
-    #signature-canvas { display: block; width: 100%; height: clamp(140px, 31vw, 215px); border-radius: 10px; border: 1px dashed #719784; touch-action: none; background: #fff; cursor: crosshair; }
-    .signature-tools { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 8px 0; }
-    .terms { line-height: 1.75; }
     .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .summary div { overflow-wrap: anywhere; }
+    .summary div, .attachment-name { overflow-wrap: anywhere; }
     .summary dt { color: var(--muted); font-size: .92rem; }
-    .summary dd { margin: 4px 0 0; font-weight: 700; white-space: pre-line; text-align: right; }
-    #handoff .card { margin-block-start: 14px; }
-    .handoff-return { margin-block: 16px; }
-    .handoff-return summary { min-height: 44px; align-content: center; width: fit-content; cursor: pointer; color: var(--muted); }
-    .result-links { display: flex; gap: 8px 18px; flex-wrap: wrap; }
-    .result-links a, dialog a { color: var(--brand); display: inline-flex; align-items: center; min-height: 44px; }
+    .summary dd { margin: 4px 0 0; font-weight: 700; white-space: pre-line; }
+    .screen { margin-block-start: 16px; }
+    .result-list, .attachment-list { list-style: none; padding: 0; }
+    .result-list li { border-block-start: 1px solid var(--line); padding-block: 12px; }
+    .result-list p { margin: 4px 0; }
+    .result-list .actions { margin-block-start: 6px; }
+    .result-list a, .attachment-list a, dialog a { color: var(--brand); display: inline-flex; align-items: center; min-height: 44px; }
+    .attachment-list li { display: grid; gap: 4px; padding-block: 7px; border-block-start: 1px solid var(--line); }
+    .attachment-list .actions { gap: 6px; margin-block-start: 0; }
+    .attachment-list .file-preview { margin: 0; }
+    .paste-target { background: #fff; min-height: 44px; }
+    .paste-target:empty::before { content: attr(data-placeholder); pointer-events: none; color: var(--muted); }
     dialog { width: min(94vw, 740px); max-height: 90vh; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); padding: 16px; }
     dialog::backdrop { background: rgb(13 33 25 / .62); }
-    #preview-content { text-align: center; }
-    #preview-content :is(img, iframe) { display: block; margin: auto; width: 100%; max-height: 64vh; object-fit: contain; border: 0; }
-    #preview-content iframe { height: 60vh; }
+    #preview-content img { display: block; margin: auto; max-width: 100%; max-height: 64vh; object-fit: contain; }
     small, bdi { font-variant-numeric: tabular-nums; }
     @media (max-width: 565px) {
       main { width: calc(100% - 24px); margin-block-start: 14px; }
@@ -121,7 +122,7 @@
   </style>
 </head>
 <body>
-  <main id="staff" hidden>
+  <main>
     <header class="hero">
       <div class="hero-session">
         <p>פנסיון משפחתי זמיר · חוף דדו, חיפה</p>
@@ -130,77 +131,55 @@
       <h1>קליטת אורחים</h1>
       <p>לשימוש צוות הפנסיון</p>
     </header>
-    <p class="trial" id="trial-message" hidden></p>
-    <nav id="section-links" aria-label="חלקי הטופס"></nav>
-    <form id="intake" novalidate autocomplete="off">
-      <fieldset id="staff-fields" aria-label="פרטי הקליטה"></fieldset>
-      <p id="staff-error" class="status" role="alert"></p>
-      <div class="actions">
-        <button type="submit" class="primary" id="handoff-button">מסירת המכשיר לחתימה</button>
-      </div>
-    </form>
-    <footer class="site-credit">הטופס נבנה על-ידי <a href="https://www.shaharsolutions.com/" target="_blank" rel="noopener noreferrer">שחר פתרונות דיגיטליים</a></footer>
-  </main>
-  <main id="handoff" hidden>
-    <header class="hero">
-      <p>פנסיון משפחתי זמיר</p>
-      <h1 tabindex="-1" id="sign-heading">הסכם קבלת אורחים</h1>
-      <p id="sign-intro">קראו את ההסכם וחתמו בתחתית העמוד.</p>
-    </header>
-    <section class="card" id="sign-card" aria-labelledby="terms-heading">
-      <h2 id="terms-heading"></h2>
-      <dl class="summary" id="sign-summary"></dl>
-      <p class="terms" id="terms"></p>
-      <form id="sign-form">
-        <label for="signer">שם מלא של החותם</label>
-        <input class="control" id="signer" autocomplete="off" required minlength="2" maxlength="240">
-        <div class="signature-tools">
-          <label id="signature-label" for="signature-canvas">חתימה על המסך</label>
-          <button class="secondary" id="clear-signature" type="button">ניקוי חתימה</button>
+    <p class="trial" id="trial-message" hidden>סביבת בדיקה · השתמשו בפרטי דוגמה בלבד</p>
+    <nav aria-label="ניווט צוות">
+      <button type="button" class="secondary" id="new-form">יצירת טופס חדש</button>
+      <button type="button" class="secondary" id="search-button">חיפוש במאגר</button>
+    </nav>
+    <section class="card screen" id="search-screen" hidden aria-labelledby="search-heading">
+      <h2 id="search-heading" tabindex="-1">חיפוש במאגר</h2>
+      <form id="search-form" role="search">
+        <label for="query">שם הבעלים, שם הכלב, מספר טלפון או תעודת זהות</label>
+        <input class="control" id="query" type="search" maxlength="200" autocomplete="off" required dir="auto">
+        <div class="actions"><button class="primary" id="search-submit">חיפוש</button></div>
+      </form>
+      <p id="search-status" role="status"></p>
+      <ul id="search-results" class="result-list"></ul>
+    </section>
+    <section id="intake-screen" class="screen" aria-labelledby="intake-heading">
+      <h2 id="intake-heading" tabindex="-1">טופס קליטה חדש</h2>
+      <nav id="section-links" aria-label="חלקי הטופס"></nav>
+      <form id="intake" novalidate autocomplete="off">
+        <fieldset id="staff-fields" aria-label="פרטי הקליטה"></fieldset>
+        <p id="staff-status" role="status"></p>
+        <p id="staff-error" class="status" role="alert"></p>
+        <div class="actions">
+          <button type="submit" class="primary" id="submit-intake">שמירת הטופס</button>
+          <button type="button" class="secondary" id="cancel-edit" hidden>חזרה לטופס השמור</button>
         </div>
-        <canvas id="signature-canvas" width="900" height="300" aria-labelledby="signature-label" aria-describedby="signature-help" tabindex="0"></canvas>
-        <p class="help" id="signature-help">חתמו בעזרת האצבע, העט או העכבר.</p>
-        <label class="choice" for="accept"><input type="checkbox" id="accept" required><span id="consent"></span></label>
-        <p class="help" id="confirm-help">באישור החתימה הטופס יישלח ויישמר.</p>
-        <p id="sign-error" class="status" role="alert"></p>
-        <div class="actions"><button type="submit" class="primary" id="confirm-signature" aria-describedby="confirm-help">אישור חתימה</button></div>
       </form>
     </section>
-    <section class="card" id="saving" hidden>
-      <h2 tabindex="-1" id="save-heading">שמירת הטופס</h2>
-      <p id="save-status" role="status"></p>
-      <progress id="save-progress" aria-label="התקדמות העלאת הקבצים ושמירת הקליטה"></progress>
-      <p id="save-error" class="status" role="alert"></p>
-      <div class="actions" id="save-recovery" hidden>
-        <button type="button" class="primary" id="retry-save">ניסיון שמירה נוסף</button>
-        <button type="button" class="primary" id="fix-intake">חזרה לתיקון הפרטים</button>
+    <section id="success" class="card screen" hidden aria-labelledby="success-heading">
+      <h2 id="success-heading" tabindex="-1">הטופס נשמר</h2>
+      <p id="success-time"></p>
+      <div class="actions">
+        <button type="button" class="primary" id="open-saved">פתיחת הטופס</button>
+        <button type="button" class="secondary" id="edit-saved">עריכת הטופס</button>
+        <button type="button" class="secondary" id="again">יצירת טופס חדש</button>
       </div>
     </section>
-    <section id="success" class="card" hidden>
-      <h2 tabindex="-1">הקליטה נשמרה</h2>
-      <p>תודה, ההסכם החתום התקבל.</p>
-      <p>מועד השליחה <bdi id="received-at"></bdi></p>
-      <p class="help" id="mail-result" hidden>פרטי הקליטה נשלחים במייל לצוות הפנסיון עם שמירת הטופס.</p>
-      <details class="handoff-return" id="staff-result" hidden>
-        <summary>פרטים לצוות הפנסיון</summary>
-        <p id="review" hidden>הקליטה נשמרה וממתינה לבדיקת השיוך במאגר.</p>
-        <div class="result-links">
-          <a id="record-link" target="_blank" rel="noopener" hidden>פתיחת הרשומה</a>
-          <a id="agreement-link" target="_blank" rel="noopener" hidden>פתיחת ההסכם החתום</a>
-        </div>
-      </details>
-      <div class="actions"><button type="button" class="secondary" id="again">קליטה נוספת</button></div>
+    <section id="record-screen" class="card screen" hidden aria-labelledby="record-heading">
+      <h2 id="record-heading" tabindex="-1">טופס קליטה שמור</h2>
+      <p id="record-timestamps"></p>
+      <p id="review" class="help" hidden>הטופס נשמר וממתין לבדיקת השיוך במאגר.</p>
+      <dl class="summary" id="record-values"></dl>
+      <h3>מסמכים מצורפים</h3>
+      <ul id="record-files" class="attachment-list"></ul>
+      <div class="actions"><button type="button" class="primary" id="edit-record">עריכת הטופס</button></div>
     </section>
-    <section class="card" id="staff-return" hidden>
-      <h2>מצב חתימה</h2>
-      <p>פרטי הקליטה לא זמינים לאחר רענון הדף.</p>
-      <button type="button" class="primary" id="resume-staff">חזרה לצוות</button>
-    </section>
-    <details class="handoff-return" id="staff-cancel">
-      <summary>פעולות לצוות</summary>
-      <button type="button" class="secondary" id="cancel-signature">ביטול וחזרה לקליטה</button>
-    </details>
-    <p id="return-error" class="status" role="alert"></p>
+    <p class="status" id="navigation-error" role="alert"></p>
+    <p id="navigation-status" role="status"></p>
+    <footer class="site-credit">הטופס נבנה על-ידי <a href="https://www.shaharsolutions.com/" target="_blank" rel="noopener noreferrer">שחר פתרונות דיגיטליים</a></footer>
   </main>
   <dialog id="file-dialog" aria-labelledby="file-heading">
     <h2 id="file-heading">תצוגת קובץ</h2>
@@ -213,25 +192,23 @@
   <script>
     const config = /* FORM_CONFIGURATION */ null;
     const byId = id => document.getElementById(id);
-    const staff = byId('staff');
-    const handoff = byId('handoff');
     const form = byId('intake');
     const fields = byId('staff-fields');
-    const canvas = byId('signature-canvas');
-    const ink = canvas.getContext('2d');
-    const documentPicker = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,.jpg,.jpeg,.png,.webp';
-    const files = new Map();
-    // Keep only one full-size photo in the resizer at a time on mobile.
+    const screens = ['intake-screen', 'search-screen', 'success', 'record-screen'];
+    const attachments = new Map();
+    const imageTypes = {jpeg: 'image/jpeg', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif'};
+    const documentPicker = Object.values(imageTypes).filter((type, index, all) => all.indexOf(type) === index).join(',') +
+      ',.jpg,.jpeg,.png,.webp,.heic,.heif';
     let photoQueue = Promise.resolve();
-    const fieldTitles = new Map();
-    let requestId;
-    let signature;
-    let signingSummary;
-    let pointer;
-    let hasInk = false;
+    let requestId = crypto.randomUUID();
+    let selectedRecord;
+    let savedId;
     let busy = false;
-    let needsResume = false;
-    let pendingPayload;
+    let dirty = false;
+    let navigation = 0;
+    let searchSequence = 0;
+    const demo = new Map();
+    const touched = new Set();
 
     function node(tag, text = '', className = '') {
       const element = document.createElement(tag);
@@ -246,36 +223,35 @@
       return control;
     }
 
-    function rpc(method, ...args) {
-      const bridge = globalThis.google?.script?.run;
-      if (bridge) return new Promise((resolve, reject) => bridge.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args));
-      if (config?.hosted) return hostedRpc(method, args);
-      if (!config?.preview) return Promise.reject(new Error('אין חיבור לשרת.'));
-      const preview = {
-        beginZamirSigning: payload => ({agreement: config.agreement, summary: customerSummary(payload)}),
-        sealZamirSignature: () => ({ok: true}),
-        resumeZamirStaff: () => ({ok: true}),
-        uploadZamirInternalFile: () => ({reference: 'preview'}),
-        submitZamirInternalIntake: () => ({ok: true, timestamp: new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short'
-        }).format(new Date()).replace(',', '')}),
-      };
-      return Promise.resolve(preview[method](...args));
-    }
-
-    async function hostedRpc(method, args) {
-      const upload = method === 'uploadZamirInternalFile';
+    async function rpc(method, ...args) {
+      if (config.preview) {
+        if (method === 'stageAttachment') return {reference: crypto.randomUUID()};
+        if (method === 'searchZamirStaffRecords') return {total: 0, results: []};
+        if (method === 'getZamirStaffRecord') return demo.get(args[0]) || {error: 'הטופס המבוקש לא נמצא.'};
+        const [form] = args;
+        const id = form.id || form.requestId;
+        const values = {...demo.get(id)?.values, ...Object.fromEntries(config.items.filter(([, , , , , name]) =>
+          name && Object.hasOwn(form, name)).map(([, , , , , name]) => [name, form[name]]))};
+        const details = config.items.filter(([, , , , , name]) => values[name])
+          .map(([, title, , , , name]) => ({title, value: values[name]}));
+        const timestamp = new Intl.DateTimeFormat('he-IL', {dateStyle: 'short', timeStyle: 'short'}).format(new Date());
+        demo.set(id, {id, revision: id, timestamp: demo.get(id)?.timestamp || timestamp, updatedAt: form.id ? new Date().toISOString() : '',
+          values, details, attachments: Object.fromEntries([...attachments].map(([kind, field]) => [kind,
+            field.entries().map(file => ({id: file.id || file.reference, name: file.name, unavailable: true}))]))});
+        return {ok: true, id, timestamp};
+      }
+      const upload = method === 'stageAttachment';
       const response = await fetch('/api/zamir-intake', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({method: upload ? 'prepareAttachment' : method, args: upload ? args.slice(0, 2) : args})});
+        body: JSON.stringify({method: upload ? 'prepareZamirStaffAttachment' : method, args: upload ? args.slice(0, 2) : args}),
+        signal: AbortSignal.timeout?.(60000)});
       const result = await response.json();
       if (!upload || result.error) return result;
       if (!result.ticket) throw new Error('Missing upload ticket');
       const transfer = await fetch(config.uploadUrl, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=UTF-8'},
-        body: JSON.stringify({action: 'upload', ticket: result.ticket, encoded: args[2]})});
+        body: JSON.stringify({action: 'upload', ticket: result.ticket, encoded: args[2]}), signal: AbortSignal.timeout?.(90000)});
       const uploaded = await transfer.json();
       return uploaded.data || {error: uploaded.error || 'לא ניתן להעלות את הקובץ כרגע.'};
     }
-
     function digitsOnly(control, length) {
       const digits = value => value.replace(/[^0-9]/g, '');
       control.addEventListener('input', () => { control.value = digits(control.value).slice(0, length); });
@@ -321,133 +297,8 @@
       }
     }
 
-    function fileField(title, kind) {
-      const definition = config.attachmentTypes[kind];
-      const field = node('fieldset', '', 'file-box wide');
-      const legend = node('legend', kind === 'vaccine' ? 'מסמך חיסונים' : title);
-      const details = node('p', definition.pdf ? 'תמונה או PDF, עד 10 MB.' : 'תמונה, עד 10 MB.', 'help');
-      const preview = node('div', '', 'file-preview');
-      const thumb = node('img');
-      thumb.alt = '';
-      const filename = node('output');
-      const fileError = node('p', '', 'status');
-      fileError.setAttribute('role', 'alert');
-      const fileState = node('output');
-      fileState.setAttribute('aria-live', 'polite');
-      const actions = node('div', '', 'upload-actions');
-      const view = button('תצוגה');
-      const remove = button('הסרה');
-      const original = button('שימוש במקור');
-      original.hidden = true;
-      const picker = (text, camera) => {
-        const box = node('label', '', 'upload-picker');
-        const caption = node('span', text);
-        const input = node('input');
-        input.type = 'file';
-        input.id = kind + (camera ? '-camera' : '-upload');
-        input.accept = camera ? 'image/*' : documentPicker + (definition.pdf ? ',application/pdf,.pdf' : '');
-        if (camera) input.setAttribute('capture', 'environment');
-        input.setAttribute('aria-label', text + ' – ' + legend.textContent);
-        input.addEventListener('change', () => {
-          if (input.files[0]) select(input.files[0]);
-          input.value = '';
-        });
-        box.append(caption, input);
-        return {box, caption, input};
-      };
-      const upload = picker('העלאת קובץ', false);
-      const camera = picker('צילום', true);
-      const reset = () => {
-        const selected = files.get(kind);
-        if (selected?.url) URL.revokeObjectURL(selected.url);
-        if (selected?.optimizedUrl) URL.revokeObjectURL(selected.optimizedUrl);
-        files.delete(kind);
-        thumb.removeAttribute('src');
-        preview.hidden = view.hidden = remove.hidden = original.hidden = true;
-        upload.caption.textContent = 'העלאת קובץ';
-        upload.input.setAttribute('aria-label', 'העלאת קובץ – ' + legend.textContent);
-        fileState.textContent = fileError.textContent = '';
-      };
-      const select = file => {
-        const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-        const extension = file.name.split('.').at(-1).toLowerCase();
-        const imageTypes = {jpeg: 'image/jpeg', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif'};
-        const imageType = /^image\/(?:jpeg|png|webp|heic|heif)$/.test(file.type) ? file.type :
-          (Object.hasOwn(imageTypes, extension) ? imageTypes[extension] : '');
-        const previewType = pdf ? (definition.pdf ? 'application/pdf' : '') : imageType;
-        if (!previewType || file.size < 1 || file.size > config.maxPhotoBytes) {
-          fileError.textContent = 'בחרו קובץ נתמך בגודל של עד 10 MB.';
-          return;
-        }
-        reset();
-        const url = URL.createObjectURL(new Blob([file], {type: previewType}));
-        const selected = {file, url, pdf, fileState};
-        files.set(kind, selected);
-        filename.textContent = file.name;
-        thumb.hidden = pdf;
-        if (!pdf) thumb.src = url;
-        preview.hidden = view.hidden = remove.hidden = false;
-        upload.caption.textContent = 'החלפה';
-        upload.input.setAttribute('aria-label', 'החלפה – ' + legend.textContent);
-        if (!pdf && file.size >= 700 * 1024 && thumb.decode) {
-          fileState.textContent = 'מכין את התמונה במכשיר…';
-          selected.ready = photoQueue = photoQueue.then(async () => {
-            if (files.get(kind) !== selected) return;
-            const smaller = await preparePhoto(thumb, kind);
-            // Replacing or removing a file invalidates its pending work.
-            if (files.get(kind) !== selected) return;
-            if (!smaller?.size || smaller.size >= file.size * .85) {
-              fileState.textContent = '';
-              return;
-            }
-            selected.optimizedUrl = URL.createObjectURL(smaller);
-            selected.optimized = smaller;
-            thumb.src = selected.optimizedUrl;
-            original.hidden = false;
-            const size = blob => (blob.size / 1048576).toFixed(2);
-            fileState.textContent = 'מוכן לשליחה בגודל ' + size(smaller) + ' MB במקום ' + size(file) + ' MB';
-          }).catch(() => {
-            // A browser without a decoder for this format can still send the original.
-            if (files.get(kind) === selected) fileState.textContent = '';
-          });
-        }
-      };
-      thumb.addEventListener('error', () => { thumb.hidden = true; });
-      view.addEventListener('click', () => showPreview(files.get(kind)));
-      remove.addEventListener('click', () => { reset(); upload.input.focus(); });
-      original.addEventListener('click', () => {
-        const selected = files.get(kind);
-        if (!selected?.optimized) return;
-        URL.revokeObjectURL(selected.optimizedUrl);
-        selected.optimized = selected.optimizedUrl = selected.reference = null;
-        thumb.src = selected.url;
-        original.hidden = true;
-        fileState.textContent = 'התמונה תישלח בגודל המקורי';
-        view.focus();
-      });
-      form.addEventListener('reset', reset);
-      actions.append(camera.box, upload.box, view, remove, original);
-      preview.append(thumb, filename);
-      field.append(legend, details, preview, actions, fileState, fileError);
-      return field;
-    }
-
-    function showPreview(file) {
-      const preview = node(file.pdf ? 'iframe' : 'img');
-      if (file.pdf) {
-        preview.title = 'תצוגה מקדימה של PDF';
-      } else {
-        preview.alt = 'תצוגה מקדימה של התמונה';
-      }
-      preview.src = file.optimizedUrl || file.url;
-      byId('open-file').href = preview.src;
-      byId('preview-content').replaceChildren(preview);
-      byId('file-dialog').showModal();
-    }
-
     function makeField([type, title, required, help, choices, name]) {
-      if (type === 'attachment') return fileField(title, name);
-      fieldTitles.set(name, title);
+      if (type === 'attachment') return fileField(title, name, required);
       const selection = type === 'choice' || type === 'checkbox';
       const single = type === 'checkbox' && choices.length === 1 && choices[0] === title;
       const field = node(selection ? 'fieldset' : 'div', '', type === 'paragraph' || (selection && type === 'checkbox') ? 'wide' : '');
@@ -485,19 +336,13 @@
         control.rows = 3;
         control.maxLength = 1800;
       } else {
-        control.type = ({date: 'date', time: 'time', email: 'email', amount: 'number'})[type] ||
+        control.type = ({date: 'date', time: 'time', email: 'email'})[type] ||
           (phone && type !== 'strict-phone' ? 'tel' : 'text');
         control.maxLength = phone ? 24 : 240;
         if (rule) control.pattern = rule.pattern;
         if (type === 'strict-phone' || type === 'owner-id') digitsOnly(control, type === 'strict-phone' ? 10 : 9);
         if (type === 'owner-id') control.pattern = '[0-9]{9}';
-        if (type === 'amount') {
-          control.min = '0';
-          control.max = '9999999999.99';
-          control.step = '0.01';
-          control.inputMode = 'decimal';
-        }
-        if (phone || ['owner-id', 'date', 'time', 'email', 'amount'].includes(type)) control.dir = 'ltr';
+        if (phone || ['owner-id', 'date', 'time', 'email'].includes(type)) control.dir = 'ltr';
         const ageNumeric = type === 'age' ? new RegExp('^' + rule.numericPattern + '$') : null;
         control.addEventListener('invalid', () => {
           if (control.validity.valueMissing) control.setCustomValidity(type === 'strict-phone' ? rule.message : 'יש למלא את השדה ״' + title + '״.');
@@ -507,7 +352,7 @@
         control.addEventListener('input', () => control.setCustomValidity(''));
       }
       field.append(prompt, control);
-      if (help && !['question-26', 'question-29'].includes(name)) {
+      if (help) {
         const details = node('p', help, 'help');
         details.id = name + '-help';
         control.setAttribute('aria-describedby', details.id);
@@ -546,377 +391,521 @@
       }
     }
 
-    function customerSummary(inputs) {
-      return config.customerFields.flatMap(title => {
-        const [type, , , , choices, name] = config.items.find(item => item[1] === title);
-        const value = type === 'checkbox' ? choices.filter((_, index) => inputs[name + '-' + index] === 'yes').join(' · ')
-          : String(inputs[name] || '').trim();
-        return value ? [{title, value}] : [];
-      });
+    function privateDriveLink(url, label) {
+      if (!/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)[\w-]+(?:[/?&]|$)/.test(url || '')) return null;
+      const link = node('a', label);
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      return link;
     }
 
-    function formValues() {
-      return {...Object.fromEntries(new FormData(form)), requestId};
-    }
+    function fileField(title, kind, required) {
+      const vaccine = kind === 'vaccine';
+      const definition = config.attachmentTypes[kind];
+      const limit = vaccine ? config.vaccineLimit : 1;
+      const field = node('fieldset', '', 'file-box wide');
+      field.dataset.field = kind;
+      const legend = node('legend', vaccine ? 'מסמכי חיסונים' : title);
+      addRequired(legend, required);
+      const details = node('p', definition.pdf ? 'תמונה או PDF. עד 10 MB לקובץ.' : 'תמונה. עד 10 MB לקובץ.', 'help');
+      const list = node('ul', '', 'attachment-list');
+      const feedback = node('p', '', 'status');
+      feedback.setAttribute('role', 'alert');
+      const status = node('output');
+      status.setAttribute('aria-live', 'polite');
+      const actions = node('div', '', 'upload-actions');
+      const entries = [];
+      let replace;
+      const picker = (label, camera, replacement = false) => {
+        const wrapper = node('label', '', 'upload-picker');
+        const input = node('input');
+        input.type = 'file';
+        input.id = kind + (replacement ? '-replace' : camera ? '-camera' : '-upload');
+        input.accept = camera ? 'image/*' : documentPicker + (definition.pdf ? ',application/pdf,.pdf' : '');
+        if (camera) input.setAttribute('capture', 'environment');
+        input.multiple = vaccine && !camera && !replacement;
+        input.setAttribute('aria-label', label + ' · ' + legend.textContent.replace('*', ''));
+        input.addEventListener('change', () => {
+          const old = input.dataset.replace === undefined ? undefined : entries[Number(input.dataset.replace)];
+          delete input.dataset.replace;
+          select([...input.files], replacement ? replace : old, camera);
+          input.value = '';
+        });
+        wrapper.append(node('span', label), input);
+        return {wrapper, input};
+      };
+      const upload = picker('העלאת קובץ', false);
+      const camera = picker(vaccine ? 'צילום מסמך חיסונים' : 'צילום', true);
+      const replacement = picker('החלפה', false, true);
+      replacement.wrapper.hidden = true;
 
-    function fieldError(result) {
-      byId('staff-error').textContent = result.error;
-      const name = result.field;
-      if (!name) return;
-      const control = form.elements.namedItem(name) || form.elements.namedItem(name + '-0') || byId(name + '-upload');
-      (control?.nodeType ? control : control?.[0])?.focus();
-    }
-
-    function clearInk() {
-      ink.clearRect(0, 0, canvas.width, canvas.height);
-      pointer = undefined;
-      hasInk = false;
-    }
-
-    function enterHandoff(result) {
-      staff.remove();
-      handoff.hidden = false;
-      byId('sign-card').hidden = false;
-      byId('staff-cancel').hidden = false;
-      byId('staff-cancel').open = false;
-      byId('return-error').textContent = '';
-      byId('sign-intro').hidden = false;
-      byId('sign-form').reset();
-      byId('sign-error').textContent = '';
-      clearInk();
-      byId('terms-heading').textContent = result.agreement.title;
-      byId('terms').textContent = result.agreement.terms;
-      byId('consent').textContent = result.agreement.acceptance;
-      byId('sign-summary').replaceChildren(...result.summary.map(({title, value}) => {
-        const item = node('div');
-        const valueNode = node('dd', value);
-        valueNode.dir = 'auto';
-        item.append(node('dt', title), valueNode);
-        return item;
-      }));
-      signingSummary = JSON.stringify(customerSummary(pendingPayload));
-      window.scrollTo(0, 0);
-      byId('sign-heading').focus({preventScroll: true});
-    }
-
-    function strokePoint(event) {
-      const rect = canvas.getBoundingClientRect();
-      return [
-        Math.max(0, Math.min(canvas.width, (event.clientX - rect.left) / rect.width * canvas.width)),
-        Math.max(0, Math.min(canvas.height, (event.clientY - rect.top) / rect.height * canvas.height)),
-      ];
-    }
-
-    function attachSignatureEvents() {
-      ink.strokeStyle = '#183428';
-      ink.lineWidth = 4.5;
-      ink.lineCap = ink.lineJoin = 'round';
-      canvas.addEventListener('pointerdown', event => {
-        if (busy || pointer || event.button !== 0) return;
-        canvas.setPointerCapture(event.pointerId);
-        pointer = {id: event.pointerId, point: strokePoint(event)};
-      });
-      canvas.addEventListener('pointermove', event => {
-        if (pointer?.id !== event.pointerId) return;
-        const point = strokePoint(event);
-        if (Math.hypot(point[0] - pointer.point[0], point[1] - pointer.point[1]) < 1) return;
-        ink.beginPath();
-        ink.moveTo(...pointer.point);
-        ink.lineTo(...point);
-        ink.stroke();
-        pointer.point = point;
-        hasInk = true;
-        byId('sign-error').textContent = '';
-      });
-      for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        canvas.addEventListener(event, () => { pointer = undefined; });
+      function release(entry) {
+        if (entry.url && entry.file) URL.revokeObjectURL(entry.url);
+        if (entry.optimizedUrl) URL.revokeObjectURL(entry.optimizedUrl);
       }
-      byId('clear-signature').addEventListener('click', () => { clearInk(); canvas.focus(); });
+
+      function render() {
+        list.replaceChildren(...entries.map(entry => {
+          const item = node('li');
+          const preview = node('div', '', 'file-preview');
+          const url = entry.optimizedUrl || entry.url;
+          if (entry.file && entry.mime !== 'application/pdf') {
+            const image = node('img');
+            image.src = url;
+            image.alt = '';
+            image.onerror = () => { image.hidden = true; };
+            preview.append(image);
+          }
+          preview.append(node('span', entry.name, 'attachment-name'));
+          const tools = node('div', '', 'actions');
+          if (entry.file && entry.mime !== 'application/pdf') {
+            const view = button('תצוגה');
+            view.onclick = () => {
+              const image = node('img');
+              image.alt = 'תצוגת המסמך';
+              image.src = url;
+              byId('open-file').href = url;
+              byId('preview-content').replaceChildren(image);
+              byId('file-dialog').showModal();
+            };
+            tools.append(view);
+          }
+          if (entry.file && entry.mime === 'application/pdf') {
+            const link = node('a', 'פתיחת PDF');
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.href = url;
+            tools.append(link);
+          }
+          const stored = privateDriveLink(entry.url, 'פתיחת המסמך');
+          if (stored) tools.append(stored);
+          if (entry.unavailable) preview.append(node('span', 'המסמך אינו זמין', 'help'));
+          const swap = button('החלפה');
+          swap.onclick = () => {
+            replace = entry;
+            replacement.input.click();
+          };
+          const retake = button('צילום מחדש');
+          retake.hidden = !entry.captured;
+          retake.onclick = () => {
+            const takeAgain = picker('צילום מסמך חיסונים', true);
+            takeAgain.input.dataset.replace = String(entries.indexOf(entry));
+            takeAgain.input.removeAttribute('id');
+            takeAgain.wrapper.hidden = true;
+            field.append(takeAgain.wrapper);
+            takeAgain.input.addEventListener('change', () => takeAgain.wrapper.remove(), {once: true});
+            takeAgain.input.addEventListener('cancel', () => takeAgain.wrapper.remove(), {once: true});
+            takeAgain.input.click();
+          };
+          const remove = button('הסרה');
+          remove.onclick = () => {
+            entries.splice(entries.indexOf(entry), 1);
+            release(entry);
+            feedback.textContent = status.textContent = '';
+            dirty = true;
+            render();
+            upload.input.focus();
+          };
+          tools.append(swap, retake, remove);
+          if (entry.optimized) {
+            const original = button('שימוש במקור');
+            original.onclick = () => {
+              URL.revokeObjectURL(entry.optimizedUrl);
+              entry.optimized = entry.optimizedUrl = entry.reference = null;
+              entry.state = 'התמונה תישלח בגודל המקורי.';
+              render();
+              upload.input.focus();
+            };
+            tools.append(original);
+          }
+          item.append(preview, tools, node('span', entry.state || '', 'help'));
+          return item;
+        }));
+      }
+
+      function select(files, target, captured = false) {
+        if (!files.length) return 0;
+        feedback.textContent = '';
+        let added = 0;
+        for (const file of files) {
+          const extension = file.name.split('.').pop().toLowerCase();
+          const mime = file.type === 'application/pdf' || extension === 'pdf' ? (definition.pdf ? 'application/pdf' : '')
+            : Object.values(imageTypes).includes(file.type) ? file.type : imageTypes[extension];
+          if (!mime || !file.size || file.size > config.maxPhotoBytes) {
+            feedback.textContent = 'בחרו קובץ בפורמט נתמך בגודל של עד 10 MB.';
+            continue;
+          }
+          const index = target ? entries.indexOf(target) : limit === 1 && entries.length ? 0 : -1;
+          if (entries.some((entry, i) => i !== index && entry.file?.name === file.name && entry.file?.size === file.size &&
+            entry.file?.lastModified === file.lastModified)) {
+            feedback.textContent = 'הקובץ הזה כבר מצורף.';
+            continue;
+          }
+          if (index < 0 && entries.length >= limit) {
+            feedback.textContent = 'אפשר לצרף עד ' + limit + ' מסמכים.';
+            break;
+          }
+          const entry = {file, name: file.name, mime, captured, url: URL.createObjectURL(new Blob([file], {type: mime}))};
+          if (index >= 0) {
+            release(entries[index]);
+            entries[index] = entry;
+          } else entries.push(entry);
+          added++;
+          const heif = ['image/heic', 'image/heif'].includes(mime);
+          if (mime !== 'application/pdf' && (heif || file.size >= 700 * 1024) && 'decode' in HTMLImageElement.prototype) {
+            entry.state = 'מכין את התמונה במכשיר…';
+            entry.ready = photoQueue = photoQueue.then(async () => {
+              if (!entries.includes(entry)) return;
+              const image = new Image();
+              image.src = entry.url;
+              const optimized = await preparePhoto(image, kind);
+              if (!entries.includes(entry)) return;
+              if (optimized?.size && optimized.size <= config.maxPhotoBytes && (heif || optimized.size < file.size * .85)) {
+                entry.optimized = optimized;
+                entry.optimizedUrl = URL.createObjectURL(optimized);
+              }
+            }).catch(() => {}).finally(() => {
+              if (!entries.includes(entry)) return;
+              entry.state = '';
+              render();
+            });
+          }
+        }
+        if (added) {
+          dirty = true;
+          render();
+        }
+        return added;
+      }
+
+      actions.append(camera.wrapper, upload.wrapper);
+      field.append(legend, details, actions, replacement.wrapper);
+      if (vaccine) {
+        const pasteButton = button('הדבקה מלוח ההעתקה');
+        const pasteTarget = node('div', '', 'paste-target control');
+        pasteTarget.contentEditable = 'true';
+        pasteTarget.setAttribute('role', 'textbox');
+        pasteTarget.setAttribute('aria-label', 'אזור הדבקת תמונת חיסונים');
+        pasteTarget.dataset.placeholder = 'אפשר להדביק כאן עם Ctrl+V, עם Cmd+V או מתפריט ההדבקה';
+        pasteTarget.spellcheck = false;
+        const pickImages = source => [...source].filter(file => file?.type.startsWith('image/'));
+        const useClipboard = images => {
+          if (!images.length) {
+            status.textContent = 'לא נמצאה תמונה בלוח ההעתקה. אפשר לצלם מסמך או להעלות קובץ.';
+            return;
+          }
+          const count = select(images);
+          status.textContent = count ? 'התמונה נוספה לטופס.' : '';
+        };
+        field.addEventListener('paste', event => {
+          const data = event.clipboardData;
+          const fromItems = pickImages([...(data?.items || [])].filter(item => item.kind === 'file').map(item => item.getAsFile()));
+          const images = fromItems.length ? fromItems : pickImages(data?.files || []);
+          if (!pasteTarget.contains(event.target) && !images.length) return;
+          event.preventDefault();
+          useClipboard(images);
+        });
+        pasteTarget.addEventListener('beforeinput', event => event.preventDefault());
+        pasteButton.onclick = async () => {
+          status.textContent = '';
+          const explain = () => {
+            pasteTarget.focus();
+            status.textContent = 'אין גישה ישירה ללוח. נסו להדביק באזור שמתחת לכפתור, לצלם מסמך או להעלות קובץ.';
+          };
+          if (!globalThis.isSecureContext || typeof navigator.clipboard?.read !== 'function') return explain();
+          const active = requestId;
+          try {
+            const items = await navigator.clipboard.read();
+            if (active !== requestId || busy || byId('intake-screen').hidden) return;
+            const images = [];
+            for (const item of items) {
+              const type = item.types.find(type => Object.values(imageTypes).includes(type));
+              if (!type) continue;
+              const blob = await item.getType(type);
+              images.push(new File([blob], 'תמונה מלוח ההעתקה.' + type.split('/')[1], {type}));
+            }
+            if (active === requestId && !busy && !byId('intake-screen').hidden) useClipboard(images);
+          } catch (_) {
+            if (active === requestId && !busy && !byId('intake-screen').hidden) explain();
+          }
+        };
+        actions.append(pasteButton);
+        field.append(pasteTarget);
+      }
+      field.append(list, status, feedback);
+      attachments.set(kind, {entries: () => entries, reset(saved) {
+        for (const entry of entries) release(entry);
+        entries.splice(0, entries.length, ...saved);
+        status.textContent = feedback.textContent = '';
+        render();
+      }});
+      return field;
     }
 
     function encodeFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
         reader.onerror = reject;
-        reader.onabort = reject;
-        reader.onload = () => resolve(reader.result.split(',')[1]);
         reader.readAsDataURL(file);
       });
     }
 
-    function clearSigningScreen() {
-      byId('sign-form').reset();
-      clearInk();
-      byId('sign-summary').replaceChildren();
-      byId('saving').hidden = true;
-    }
-
-    function restoreStaff() {
-      pendingPayload = null;
-      clearSigningScreen();
-      byId('success').hidden = true;
-      handoff.hidden = true;
-      document.body.prepend(staff);
-      byId('handoff-button').textContent = signature ? 'ניסיון שמירה נוסף' : 'מסירת המכשיר לחתימה';
-    }
-
-    function showSuccess(result) {
-      signature = signingSummary = pendingPayload = null;
-      form.reset();
-      clearSigningScreen();
-      byId('received-at').textContent = result.timestamp;
-      byId('mail-result').hidden = config.trial;
-      const details = byId('staff-result');
-      details.hidden = Boolean(config.guest || config.preview);
-      details.open = false;
-      details.ontoggle = () => {
-        if (details.hidden || !details.open) return;
-        byId('review').hidden = !result.review;
-        for (const [id, url] of [['record-link', result.recordUrl], ['agreement-link', result.agreementUrl]]) {
-          const link = byId(id);
-          if (url) link.href = url;
-          link.hidden = !url;
-        }
-      };
-      byId('success').hidden = false;
+    function showScreen(screen, heading) {
+      for (const id of screens) byId(id).hidden = id !== screen;
+      byId('navigation-error').textContent = '';
+      byId('navigation-status').textContent = '';
       window.scrollTo(0, 0);
-      byId('success').querySelector('h2').focus({preventScroll: true});
+      byId(heading)?.focus({preventScroll: true});
     }
 
+    function allowLeave() {
+      return !busy && (!dirty || window.confirm('יש שינויים שלא נשמרו. לצאת מהטופס?'));
+    }
+
+    window.addEventListener('beforeunload', event => {
+      if (!dirty && !busy) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+    byId('logout-form').addEventListener('submit', event => { if (!allowLeave()) event.preventDefault(); });
     byId('file-dialog').addEventListener('close', () => {
       byId('preview-content').replaceChildren();
       byId('open-file').removeAttribute('href');
     });
-    async function returnToStaff(event) {
-      if (busy) return;
-      const button = event.currentTarget;
-      const error = byId('return-error');
-      busy = button.disabled = true;
-      error.textContent = '';
-      try {
-        const result = await rpc('resumeZamirStaff');
-        if (result.error) {
-          error.textContent = result.error;
-          return;
-        }
-        if (config.locked) {
-          window.location.reload();
-          return;
-        }
-        restoreStaff();
-        byId('handoff-button').focus();
-      } catch (_) {
-        error.textContent = 'לא ניתן לחזור לקליטה כרגע. נסו שוב.';
-      } finally {
-        busy = button.disabled = false;
-      }
-    }
-    byId('resume-staff').addEventListener('click', returnToStaff);
-    byId('cancel-signature').addEventListener('click', returnToStaff);
 
-    if (config.locked) {
-      staff.remove();
-      handoff.hidden = false;
-      byId('sign-card').hidden = byId('sign-intro').hidden = true;
-      byId('sign-heading').textContent = 'חזרה לצוות';
-      byId('staff-cancel').hidden = true;
-      byId('staff-return').hidden = false;
-      byId('resume-staff').focus();
-    } else {
-      staff.hidden = false;
-      byId('logout-form').hidden = !config.hosted || config.guest;
-      if (config.trial) {
-        const trial = byId('trial-message');
-        trial.hidden = false;
-        trial.textContent = config.preview ? 'תצוגת ניסיון מקומית · השתמשו בפרטי דוגמה בלבד' : 'סביבת בדיקה · השתמשו בפרטי דוגמה בלבד';
-      }
-      renderStaff();
+    function resetIntake(record) {
       form.reset();
-      const arrival = byId('question-21'), departure = byId('question-23');
-      const arrivalTime = byId('question-22'), departureTime = byId('question-24');
-      function validateStay() {
-        const reversed = arrival.value && departure.value && departure.value < arrival.value;
-        const reversedTime = arrival.value && arrival.value === departure.value &&
-          arrivalTime.value && departureTime.value && departureTime.value < arrivalTime.value;
-        departure.setCustomValidity(reversed ? 'תאריך העזיבה לא יכול להיות לפני תאריך ההגעה.' : '');
-        departureTime.setCustomValidity(reversedTime ? 'באותו יום שעת העזיבה לא יכולה להיות לפני שעת ההגעה.' : '');
-      }
-      for (const control of [arrival, departure, arrivalTime, departureTime]) {
-        control.addEventListener('input', validateStay);
-      }
+      selectedRecord = record;
+      touched.clear();
       requestId = crypto.randomUUID();
-      attachSignatureEvents();
-
-      form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (busy) return;
-        byId('staff-error').textContent = '';
-        validateStay();
-        if (!form.reportValidity()) return;
-        pendingPayload = formValues();
-        if (signature) return saveIntake();
-        busy = fields.disabled = byId('handoff-button').disabled = true;
-        let result;
-        try {
-          result = await rpc('beginZamirSigning', pendingPayload);
-        } catch (_) {
-          result = {error: 'לא ניתן לפתוח את מסך החתימה כרגע. נסו שוב.'};
-        } finally {
-          busy = fields.disabled = byId('handoff-button').disabled = false;
-        }
-        if (result.error) return fieldError(result);
-        enterHandoff(result);
-      });
-
-      byId('sign-form').addEventListener('submit', async event => {
-        event.preventDefault();
-        if (busy || byId('sign-card').hidden) return;
-        const signer = byId('signer');
-        const error = byId('sign-error');
-        if (signer.value.trim().length < 2) {
-          error.textContent = 'יש להזין את שמו המלא של החותם.';
-          signer.focus();
-          return;
-        }
-        if (!hasInk) {
-          error.textContent = 'יש לחתום על המסך לפני אישור החתימה.';
-          canvas.focus();
-          return;
-        }
-        const receipt = {name: signer.value.trim(), png: canvas.toDataURL('image/png').split(',')[1], accepted: byId('accept').checked};
-        const submit = byId('confirm-signature');
-        const clear = byId('clear-signature');
-        const accept = byId('accept');
-        busy = submit.disabled = clear.disabled = signer.disabled = accept.disabled = true;
-        submit.textContent = 'מאשר חתימה…';
-        error.textContent = '';
-        try {
-          const result = await rpc('sealZamirSignature', requestId, receipt);
-          if (!result.ok) {
-            error.textContent = result.error || 'לא ניתן לקלוט את החתימה כרגע. נסו שוב.';
-            return;
-          }
-          signature = receipt;
-          needsResume = true;
-        } catch (_) {
-          error.textContent = 'לא ניתן לקלוט את החתימה כרגע. נסו שוב.';
-          return;
-        } finally {
-          submit.textContent = 'אישור חתימה';
-          busy = submit.disabled = clear.disabled = signer.disabled = accept.disabled = false;
-        }
-        await saveIntake();
-      });
-
-      form.addEventListener('input', () => {
-        if (!signature || JSON.stringify(customerSummary(formValues())) === signingSummary) return;
-        signature = null;
-        byId('handoff-button').textContent = 'מסירת המכשיר לחתימה';
-        byId('staff-error').textContent = 'פרטי ההסכם השתנו. יש להחתים את הלקוח מחדש.';
-      });
-
-      async function submitSignedIntake(status, progress) {
-        // The server requires the signing lock to be released before uploads.
-        // Keep the staff form detached throughout the save, including retries.
-        if (needsResume) {
-          const result = await rpc('resumeZamirStaff');
-          if (!result.ok) return result;
-          needsResume = false;
-        }
-        const pending = [...files].filter(([, selected]) => !selected.reference);
-        const report = () => {
-          progress.value = files.size - [...files.values()].filter(item => !item.reference).length;
-          status.textContent = 'מעלה קבצים… הושלמו ' + progress.value + ' מתוך ' + files.size;
-        };
-        if (pending.length) report();
-        let failure;
-        // Wait for both workers before allowing a retry. Successful uploads are reused.
-        async function transfer() {
-          while (!failure && pending.length) {
-            const [kind, selected] = pending.shift();
-            try {
-              await selected.ready;
-              const encoded = await encodeFile(selected.optimized || selected.file);
-              if (failure) return;
-              const result = await rpc('uploadZamirInternalFile', requestId, kind, encoded);
-              if (!result?.reference) {
-                if (!failure || result?.field) failure = result?.error ? result : {};
-                return;
-              }
-              selected.reference = result.reference;
-              selected.fileState.textContent = 'הקובץ הועלה';
-              report();
-            } catch (_) {
-              failure ||= {};
-            }
-          }
-        }
-        await Promise.all(config.hosted && pending.length > 1 ? [transfer(), transfer()] : [transfer()]);
-        if (failure) return failure;
-        const references = Object.fromEntries([...files].map(([kind, file]) => [kind, file.reference]));
-        status.textContent = (files.size ? 'העלאת הקבצים הושלמה. ' : '') +
-          'שומר את הטופס ואת ההסכם החתום… נא להשאיר את הדף פתוח עד לאישור השמירה.';
-        return rpc('submitZamirInternalIntake', pendingPayload, signature, references);
+      dirty = false;
+      byId('staff-status').textContent = byId('staff-error').textContent = '';
+      byId('intake-heading').textContent = record ? 'עריכת טופס קליטה' : 'טופס קליטה חדש';
+      byId('submit-intake').textContent = record ? 'שמירת שינויים' : 'שמירת הטופס';
+      byId('cancel-edit').hidden = !record;
+      for (const element of fields.querySelectorAll('input, textarea')) {
+        element.setCustomValidity('');
+        if (element.type === 'file') continue;
+        const value = record?.values[element.name] || '';
+        // On older forms, only fields that the user changes are validated.
+        if (!element.dataset.originalRequired) element.dataset.originalRequired = String(element.required);
+        element.required = !record && element.dataset.originalRequired === 'true';
+        if (element.type === 'radio') element.checked = element.value === value;
+        else element.value = value;
       }
-
-      async function saveIntake() {
-        if (busy || !signature || !pendingPayload) return;
-        busy = true;
-        staff.remove();
-        handoff.hidden = false;
-        byId('sign-card').hidden = byId('sign-intro').hidden = byId('staff-cancel').hidden = true;
-        byId('return-error').textContent = '';
-        byId('saving').hidden = false;
-        byId('save-recovery').hidden = true;
-        byId('save-error').textContent = '';
-        const status = byId('save-status');
-        const progress = byId('save-progress');
-        status.hidden = progress.hidden = false;
-        status.textContent = 'אנא השאירו את הדף פתוח עד לסיום השמירה.';
-        progress.max = files.size + 1;
-        if (files.size) progress.value = 0;
-        else progress.removeAttribute('value');
-        window.scrollTo(0, 0);
-        byId('save-heading').focus({preventScroll: true});
-
-        let result;
-        try {
-          result = await submitSignedIntake(status, progress);
-        } catch (_) {
-          result = null;
-        } finally {
-          busy = false;
-        }
-        if (result?.ok) return showSuccess(result);
-
-        status.hidden = progress.hidden = true;
-        const needsCorrection = Boolean(result?.field || result?.resign);
-        byId('save-error').textContent = result?.error || 'השמירה עדיין לא הושלמה. אפשר לנסות שוב מהמסך הנוכחי.';
-        byId('retry-save').hidden = needsCorrection;
-        byId('fix-intake').hidden = !needsCorrection;
-        byId('save-recovery').hidden = false;
-        if (needsCorrection) {
-          if (result.resign) signature = null;
-          if (files.has(result.field)) files.get(result.field).reference = null;
-          byId('fix-intake').onclick = () => {
-            restoreStaff();
-            byId('handoff-button').focus();
-            fieldError(result);
-          };
-        }
-      }
-
-      byId('retry-save').addEventListener('click', saveIntake);
-      byId('again').addEventListener('click', () => {
-        const details = byId('staff-result');
-        details.ontoggle = null;
-        details.open = false;
-        for (const link of details.querySelectorAll('a')) link.removeAttribute('href');
-        requestId = crypto.randomUUID();
-        restoreStaff();
-        fields.querySelector('input').focus();
-      });
+      for (const [kind, attachment] of attachments) attachment.reset(record?.attachments[kind] || []);
+      showScreen('intake-screen', 'intake-heading');
     }
+
+    function formHash(id, edit = false) {
+      return '#form=' + encodeURIComponent(id) + (edit ? '&edit=1' : '');
+    }
+
+    function path(hash = '') {
+      history.replaceState(null, '', location.pathname + location.search + hash);
+    }
+
+    function beginNew() {
+      if (!allowLeave()) return;
+      navigation++;
+      path();
+      resetIntake();
+    }
+
+    for (const id of ['again', 'new-form']) byId(id).onclick = beginNew;
+    byId('search-button').onclick = () => {
+      if (!allowLeave()) return;
+      navigation++;
+      resetIntake();
+      path();
+      showScreen('search-screen', 'query');
+    };
+
+    async function showRecord(id, edit = false) {
+      if (!id || !allowLeave()) return;
+      const sequence = ++navigation;
+      byId('navigation-error').textContent = '';
+      byId('navigation-status').textContent = 'טוען את הטופס…';
+      try {
+        const record = await rpc('getZamirStaffRecord', id);
+        if (sequence !== navigation) return;
+        if (record.error) {
+          byId('navigation-error').textContent = record.error;
+          return;
+        }
+        path(formHash(record.id, edit));
+        if (edit) {
+          resetIntake(record);
+          return;
+        }
+        dirty = false;
+        savedId = record.id;
+        byId('record-timestamps').textContent = 'נשלח ב־' + record.timestamp + (record.updatedAt
+          ? ' · עודכן ב־' + new Intl.DateTimeFormat('he-IL', {timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short'}).format(new Date(record.updatedAt)) : '');
+        byId('review').hidden = !record.review;
+        byId('record-values').replaceChildren(...record.details.map(({title, value}) => {
+          const item = node('div');
+          const data = node('dd', value);
+          data.dir = 'auto';
+          item.append(node('dt', title), data);
+          return item;
+        }));
+        const documents = [
+          ...Object.entries(record.attachments).flatMap(([kind, entries]) => entries.map(entry => ({...entry,
+            name: (kind === 'vaccine' ? 'חיסונים' : config.attachmentTypes[kind].title) + ' · ' + entry.name}))),
+          ...(record.agreementUrl ? [{name: 'הטופס המקורי ב־Drive', url: record.agreementUrl}] : []),
+        ];
+        byId('record-files').replaceChildren(...documents.map(entry => {
+          const item = node('li');
+          const link = privateDriveLink(entry.url, entry.name);
+          item.append(link || node('span', entry.name + ' · המסמך אינו זמין'));
+          return item;
+        }));
+        if (!documents.length) byId('record-files').append(node('li', 'אין מסמכים מצורפים.'));
+        showScreen('record-screen', 'record-heading');
+      } catch (_) {
+        if (sequence === navigation) byId('navigation-error').textContent = 'לא ניתן לפתוח את הטופס כרגע. נסו שוב.';
+      } finally {
+        if (sequence === navigation) byId('navigation-status').textContent = '';
+      }
+    }
+
+    for (const [id, edit] of [['open-saved', false], ['edit-saved', true], ['edit-record', true], ['cancel-edit', false]]) {
+      byId(id).onclick = () => showRecord(id === 'cancel-edit' ? selectedRecord?.id : savedId, edit);
+    }
+
+    byId('search-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const query = byId('query').value.trim();
+      if (!query) return;
+      const sequence = ++searchSequence;
+      const status = byId('search-status');
+      const submit = byId('search-submit');
+      submit.disabled = true;
+      status.textContent = 'מחפש במאגר…';
+      byId('search-results').replaceChildren();
+      try {
+        const result = await rpc('searchZamirStaffRecords', query);
+        if (sequence !== searchSequence) return;
+        if (result.error) throw new Error(result.error);
+        status.textContent = result.total ? 'נמצאו ' + result.total + ' תוצאות.' +
+          (result.total > result.results.length ? ' מוצגות ' + result.results.length + ' תוצאות. צמצמו את החיפוש כדי לראות התאמות נוספות.' : '')
+          : 'לא נמצאו תוצאות. נסו לחפש לפי פרט אחר.';
+        byId('search-results').replaceChildren(...result.results.map(record => {
+          const item = node('li');
+          const owner = node('p', [record.owner, record.phone, record.key, record.timestamp].filter(Boolean).join(' · '));
+          const controls = node('div', '', 'actions');
+          if (record.id) {
+            const open = button('פתיחת הטופס');
+            open.onclick = () => showRecord(record.id);
+            controls.append(open);
+          }
+          if (record.registryUrl?.startsWith('https://docs.google.com/spreadsheets/')) {
+            const link = node('a', 'פתיחת שורה במאגר');
+            link.href = record.registryUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            controls.append(link);
+          }
+          item.append(node('strong', record.dog), owner, controls);
+          return item;
+        }));
+      } catch (error) {
+        if (sequence === searchSequence) status.textContent = 'החיפוש לא הושלם. נסו שוב.';
+      } finally {
+        if (sequence === searchSequence) submit.disabled = false;
+      }
+    });
+
+    form.addEventListener('input', event => {
+      if (!event.target.name) return;
+      dirty = true;
+      touched.add(event.target.name);
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy) return;
+      const status = byId('staff-status');
+      const error = byId('staff-error');
+      error.textContent = '';
+      if (!selectedRecord && !form.reportValidity()) return;
+      if (!attachments.get('vaccine').entries().length && (!selectedRecord || selectedRecord.vaccineRequired)) {
+        error.textContent = 'יש לצרף לפחות מסמך חיסונים אחד.';
+        byId('vaccine-upload').focus();
+        return;
+      }
+      const values = Object.fromEntries(new FormData(form));
+      const payload = {requestId};
+      if (selectedRecord) {
+        for (const name of touched) {
+          const control = form.elements.namedItem(name);
+          if (control?.reportValidity && !control.reportValidity()) return;
+          payload[name] = values[name] || '';
+        }
+        Object.assign(payload, {id: selectedRecord.id, revision: selectedRecord.revision});
+      } else {
+        Object.assign(payload, values);
+      }
+      busy = fields.disabled = byId('submit-intake').disabled = true;
+      const entries = [...attachments].flatMap(([kind, field]) => field.entries().map(file => [kind, file]));
+      const pending = entries.filter(([, file]) => file.file && !file.reference);
+      status.textContent = pending.length ? 'מעלה את הקבצים…' : 'שומר את הטופס…';
+      let result;
+      try {
+        for (const [index, [kind, file]] of pending.entries()) {
+          status.textContent = 'מעלה קובץ ' + (index + 1) + ' מתוך ' + pending.length + '…';
+          await file.ready;
+          const transfer = await rpc('stageAttachment', requestId, kind, await encodeFile(file.optimized || file.file));
+          if (!transfer?.reference) {
+            result = {field: kind, error: transfer?.error || 'העלאת הקובץ נכשלה. אפשר לנסות שוב.'};
+            break;
+          }
+          file.reference = transfer.reference;
+        }
+        if (!result) {
+          const files = Object.fromEntries([...attachments].map(([kind, field]) => [kind,
+            field.entries().map(file => file.id ? {id: file.id} : {reference: file.reference, name: file.name})]));
+          status.textContent = 'שומר את הטופס…';
+          result = await rpc('saveZamirStaffRecord', payload, files);
+        }
+      } catch (_) {
+        result = {error: 'השמירה לא הושלמה. אפשר לנסות שוב. הפרטים נשארו בטופס.'};
+      } finally {
+        status.textContent = '';
+        busy = fields.disabled = byId('submit-intake').disabled = false;
+      }
+      if (!result?.ok) {
+        error.textContent = result?.error || 'השמירה לא הושלמה. נסו שוב.';
+        if (result?.field && attachments.has(result.field)) {
+          for (const file of attachments.get(result.field).entries()) {
+            if (file.file) file.reference = null;
+          }
+        }
+        if (result?.savedId) {
+          const reopen = button('פתיחת הטופס השמור');
+          reopen.onclick = () => showRecord(result.savedId);
+          error.append(' ', reopen);
+        }
+        if (result?.field) (byId(result.field) || byId(result.field + '-upload') ||
+          fields.querySelector('[data-field="' + CSS.escape(result.field) + '"] input'))?.focus();
+        return;
+      }
+      dirty = false;
+      savedId = result.id;
+      path(formHash(savedId));
+      byId('success-heading').textContent = selectedRecord ? 'השינויים נשמרו' : 'הטופס נשמר';
+      byId('success-time').textContent = 'מועד השליחה ' + result.timestamp;
+      showScreen('success', 'success-heading');
+    });
+
+    byId('logout-form').hidden = !config.hosted;
+    byId('trial-message').hidden = !config.trial;
+    renderStaff();
+    resetIntake();
+    const initial = new URLSearchParams(location.hash.slice(1));
+    if (initial.has('form')) showRecord(initial.get('form'), initial.get('edit') === '1');
   </script>
 </body>
 </html>
