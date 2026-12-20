@@ -63,6 +63,10 @@
     .choice:has(input:checked) { border-color: var(--brand); background: var(--tint); }
     .choice input { width: 18px; height: 18px; accent-color: var(--brand); margin: 0; flex: none; }
     .terms { white-space: pre-line; background: var(--tint); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); padding: 15px 16px; }
+    #signing { margin-block-start: 16px; }
+    #signing h2 { margin-block-end: 15px; }
+    #signing summary { cursor: pointer; font-weight: 700; }
+    #signature-pad { display: block; width: 100%; height: clamp(145px, 29vw, 205px); margin-block-start: 8px; border: 1px solid #aabeb2; border-radius: 9px; background: #fff; touch-action: none; cursor: crosshair; }
     .file-box { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #f7faf7; }
     .upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-start: 10px; }
     .upload-picker { position: relative; display: grid; place-items: center; min-width: 148px; min-height: 44px; padding: 8px 13px; border: 1px solid #aabeb2; border-radius: 8px; color: var(--brand); background: #fff; font-weight: 700; }
@@ -157,6 +161,20 @@
       <nav id="section-links" aria-label="חלקי הטופס"></nav>
       <form id="intake" novalidate autocomplete="off">
         <fieldset id="staff-fields" aria-label="פרטי הקליטה"></fieldset>
+        <fieldset id="signing" class="card" hidden disabled aria-labelledby="signing-heading">
+          <h2 id="signing-heading">אישור וחתימה</h2>
+          <details><summary id="terms-title">תנאי ההסכם</summary><p class="terms" id="signing-terms"></p></details>
+          <div class="fields">
+            <div class="wide"><label for="signer-name">שם מלא של החותם</label>
+              <input class="control" id="signer-name" required minlength="2" maxlength="240" dir="auto"></div>
+            <div class="wide">
+              <strong id="signature-label">חתימה על המסך</strong>
+              <canvas id="signature-pad" width="720" height="220" tabindex="0" aria-labelledby="signature-label"></canvas>
+              <div class="actions"><button type="button" class="secondary" id="clear-signature">ניקוי חתימה</button></div>
+            </div>
+            <label class="choice wide"><input type="checkbox" id="accept-terms" required><span id="signing-acceptance"></span></label>
+          </div>
+        </fieldset>
         <p id="staff-status" role="status"></p>
         <p id="staff-error" class="status" role="alert"></p>
         <div class="actions">
@@ -168,6 +186,7 @@
     <section id="success" class="card screen" hidden aria-labelledby="success-heading">
       <h2 id="success-heading" tabindex="-1">הטופס נשמר</h2>
       <p id="success-time"></p>
+      <p id="filing-status" class="help" role="status"></p>
       <div class="actions">
         <button type="button" class="primary" id="open-saved">פתיחת הטופס</button>
         <button type="button" class="secondary" id="edit-saved">עריכת הטופס</button>
@@ -178,6 +197,7 @@
       <h2 id="record-heading" tabindex="-1">טופס קליטה שמור</h2>
       <p id="record-timestamps"></p>
       <p id="review" class="help" hidden>הטופס נשמר וממתין לבדיקת השיוך במאגר.</p>
+      <p id="record-filing" class="help" hidden>הטופס נשמר וה־PDF עדיין בהכנה.</p>
       <dl class="summary" id="record-values"></dl>
       <h3>מסמכים מצורפים</h3>
       <ul id="record-files" class="attachment-list"></ul>
@@ -203,6 +223,10 @@
     const byId = id => document.getElementById(id);
     const form = byId('intake');
     const fields = byId('staff-fields');
+    const signing = byId('signing');
+    const signaturePad = byId('signature-pad');
+    const pen = signaturePad.getContext('2d');
+    let signaturePoint, signaturePointer, hasSignature = false;
     const screens = ['intake-screen', 'search-screen', 'success', 'record-screen'];
     const attachments = new Map();
     const imageTypes = {jpeg: 'image/jpeg', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif'};
@@ -213,6 +237,45 @@
     let selectedRecord;
     let savedId;
     let busy = false;
+
+    function clearSignature() {
+      signaturePoint = signaturePointer = undefined;
+      hasSignature = false;
+      pen.clearRect(0, 0, signaturePad.width, signaturePad.height);
+    }
+
+    const signaturePosition = event => {
+      const bounds = signaturePad.getBoundingClientRect();
+      return {x: (event.clientX - bounds.left) * signaturePad.width / bounds.width,
+        y: (event.clientY - bounds.top) * signaturePad.height / bounds.height};
+    };
+    signaturePad.addEventListener('pointerdown', event => {
+      if (signing.disabled || event.button !== 0 || signaturePointer !== undefined) return;
+      signaturePointer = event.pointerId;
+      signaturePoint = signaturePosition(event);
+      signaturePad.setPointerCapture(event.pointerId);
+    });
+    signaturePad.addEventListener('pointermove', event => {
+      if (event.pointerId !== signaturePointer || !signaturePoint) return;
+      const next = signaturePosition(event);
+      if (Math.hypot(next.x - signaturePoint.x, next.y - signaturePoint.y) < 1) return;
+      pen.beginPath();
+      pen.strokeStyle = '#172e25';
+      pen.lineWidth = 4;
+      pen.lineCap = 'round';
+      pen.moveTo(signaturePoint.x, signaturePoint.y);
+      pen.lineTo(next.x, next.y);
+      pen.stroke();
+      signaturePoint = next;
+      hasSignature = dirty = true;
+    });
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      signaturePad.addEventListener(event, e => {
+        if (e.pointerId === signaturePointer) signaturePoint = signaturePointer = undefined;
+      });
+    }
+    byId('clear-signature').onclick = clearSignature;
+    for (const id of ['signer-name', 'accept-terms']) byId(id).addEventListener('input', () => { dirty = true; });
     let dirty = false;
     let navigation = 0;
     let searchSequence = 0;
@@ -758,6 +821,8 @@
     function resetIntake(record) {
       form.reset();
       selectedRecord = record;
+      clearSignature();
+      signing.hidden = signing.disabled = Boolean(record) || !config.signing;
       touched.clear();
       requestId = config.requestId || crypto.randomUUID();
       dirty = false;
@@ -829,6 +894,8 @@
         byId('record-timestamps').textContent = 'נשלח ב־' + displayTimestamp(record.timestamp) + (record.updatedAt
           ? ' · עודכן ב־' + displayTimestamp(record.updatedAt) : '');
         byId('review').hidden = !record.review;
+        byId('record-filing').hidden = !record.filingPending;
+        byId('edit-record').disabled = Boolean(record.filingPending);
         const approve = byId('approve-record');
         approve.hidden = !record.pendingPublicReview;
         approve.onclick = async () => {
@@ -937,6 +1004,11 @@
       const error = byId('staff-error');
       error.textContent = '';
       if (!selectedRecord && !form.reportValidity()) return;
+      if (!signing.hidden && (!hasSignature || byId('signer-name').value.trim().length < 2)) {
+        error.textContent = 'יש להזין שם מלא ולחתום על המסך.';
+        (byId('signer-name').value.trim().length < 2 ? byId('signer-name') : signaturePad).focus();
+        return;
+      }
       if (!attachments.get('vaccine').entries().length && (!selectedRecord || selectedRecord.vaccineRequired)) {
         error.textContent = 'יש לצרף לפחות מסמך חיסונים אחד.';
         byId('vaccine-upload').focus();
@@ -959,25 +1031,39 @@
         Object.assign(payload, {id: selectedRecord.id, revision: selectedRecord.revision});
       } else {
         Object.assign(payload, values);
+        if (!signing.hidden) {
+          payload.signature = {name: byId('signer-name').value.trim(), accepted: byId('accept-terms').checked,
+            version: config.signing.version, png: signaturePad.toDataURL('image/png').split(',')[1]};
+          payload.deferFiling = true;
+        }
       }
       busy = fields.disabled = byId('submit-intake').disabled = true;
+      signing.disabled = true;
       const entries = [...attachments].flatMap(([kind, field]) => field.entries().map(file => [kind, file]));
       const pending = entries.filter(([, file]) => file.file && !file.reference);
       status.textContent = pending.length ? 'מעלה את הקבצים…' : 'שומר את הטופס…';
       let result;
+      let files;
+      let uploadingFailed = false;
       try {
-        for (const [index, [kind, file]] of pending.entries()) {
-          status.textContent = 'מעלה קובץ ' + (index + 1) + ' מתוך ' + pending.length + '…';
-          await file.ready;
-          const transfer = await rpc('stageAttachment', requestId, kind, await encodeFile(file.optimized || file.file));
-          if (!transfer?.reference) {
-            result = {field: kind, error: transfer?.error || 'העלאת הקובץ נכשלה. אפשר לנסות שוב.'};
-            break;
+        for (let offset = 0; offset < pending.length && !result; offset += 2) {
+          const batch = pending.slice(offset, offset + 2);
+          status.textContent = 'מעלה קבצים (' + Math.min(offset + batch.length, pending.length) + ' מתוך ' + pending.length + ')…';
+          const results = await Promise.allSettled(batch.map(async ([kind, file]) => {
+            await file.ready;
+            const transfer = await rpc('stageAttachment', requestId, kind, await encodeFile(file.optimized || file.file));
+            if (!transfer?.reference) return {error: transfer?.error || 'העלאת הקובץ נכשלה. אפשר לנסות שוב.'};
+            file.reference = transfer.reference;
+            return null;
+          }));
+          const failed = results.findIndex(outcome => outcome.status === 'rejected' || outcome.value);
+          if (failed !== -1) {
+            uploadingFailed = true;
+            result = {field: batch[failed][0], error: results[failed].value?.error || 'העלאת הקובץ נכשלה. אפשר לנסות שוב.'};
           }
-          file.reference = transfer.reference;
         }
         if (!result) {
-          const files = Object.fromEntries([...attachments].map(([kind, field]) => [kind,
+          files = Object.fromEntries([...attachments].map(([kind, field]) => [kind,
             field.entries().map(file => file.id ? {id: file.id} : {reference: file.reference, name: file.name})]));
           status.textContent = 'שומר את הטופס…';
           result = await rpc('saveZamirStaffRecord', payload, files);
@@ -987,10 +1073,11 @@
       } finally {
         status.textContent = '';
         busy = fields.disabled = byId('submit-intake').disabled = false;
+        signing.disabled = signing.hidden;
       }
       if (!result?.ok) {
         error.textContent = result?.error || 'השמירה לא הושלמה. נסו שוב.';
-        if (result?.field && attachments.has(result.field)) {
+        if (!uploadingFailed && result?.field && attachments.has(result.field)) {
           for (const file of attachments.get(result.field).entries()) {
             if (file.file) file.reference = null;
           }
@@ -1000,7 +1087,7 @@
           reopen.onclick = () => showRecord(result.savedId);
           error.append(' ', reopen);
         }
-        if (result?.field) (byId(result.field) || byId(result.field + '-upload') ||
+        if (result?.field) (byId(result.field) || byId(result.field + '-pad') || byId(result.field + '-upload') ||
           fields.querySelector('[data-field="' + CSS.escape(result.field) + '"] input'))?.focus();
         return;
       }
@@ -1009,7 +1096,23 @@
       path(config.publicForm ? '' : formHash(savedId));
       byId('success-heading').textContent = config.publicForm ? 'הטופס נשלח לפנסיון' : selectedRecord ? 'השינויים נשמרו' : 'הטופס נשמר';
       byId('success-time').textContent = 'מועד השליחה ' + displayTimestamp(result.timestamp);
+      const filingStatus = byId('filing-status');
+      filingStatus.textContent = result.filingPending ? 'מכין את ה־PDF החתום…' : '';
+      byId('edit-saved').disabled = Boolean(result.filingPending);
       showScreen('success', 'success-heading');
+      if (result.filingPending) {
+        const sequence = navigation;
+        rpc('saveZamirStaffRecord', payload, files).then(finished => {
+          if (finished?.ok && result.id === savedId && !byId('record-screen').hidden && !dirty) {
+            return showRecord(result.id);
+          }
+          if (navigation !== sequence) return;
+          filingStatus.textContent = finished?.ok ? 'ה־PDF החתום מוכן.' : 'ה־PDF עדיין בהכנה.';
+          byId('edit-saved').disabled = !finished?.ok;
+        }).catch(() => {
+          if (navigation === sequence) filingStatus.textContent = 'ה־PDF עדיין בהכנה.';
+        });
+      }
     });
 
     byId('logout-form').hidden = !config.hosted || config.publicForm;
@@ -1018,6 +1121,11 @@
     byId('open-saved').hidden = byId('edit-saved').hidden = Boolean(config.publicForm);
     byId('intake-audience').hidden = Boolean(config.publicForm);
     byId('trial-message').hidden = !config.trial;
+    if (config.signing) {
+      byId('terms-title').textContent = config.signing.title;
+      byId('signing-terms').textContent = config.signing.terms;
+      byId('signing-acceptance').textContent = config.signing.acceptance;
+    }
     renderStaff();
     resetIntake();
     const initial = new URLSearchParams(location.hash.slice(1));
