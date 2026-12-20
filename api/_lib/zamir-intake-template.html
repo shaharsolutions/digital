@@ -221,6 +221,8 @@
     const ink = canvas.getContext('2d');
     const documentPicker = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,.jpg,.jpeg,.png,.webp';
     const files = new Map();
+    // Keep only one full-size photo in the resizer at a time on mobile.
+    let photoQueue = Promise.resolve();
     const fieldTitles = new Map();
     let requestId;
     let signature;
@@ -267,6 +269,7 @@
         body: JSON.stringify({method: upload ? 'prepareAttachment' : method, args: upload ? args.slice(0, 2) : args})});
       const result = await response.json();
       if (!upload || result.error) return result;
+      if (!result.ticket) throw new Error('Missing upload ticket');
       const transfer = await fetch(config.uploadUrl, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=UTF-8'},
         body: JSON.stringify({action: 'upload', ticket: result.ticket, encoded: args[2]})});
       const uploaded = await transfer.json();
@@ -297,6 +300,27 @@
       label.append(star);
     }
 
+    async function preparePhoto(image, kind) {
+      await image.decode();
+      const {naturalWidth: width, naturalHeight: height} = image;
+      if (!width || !height) return null;
+      const documentPhoto = kind !== 'dog';
+      const scale = Math.min(1, (documentPhoto ? 2560 : 1920) / Math.max(width, height));
+      const surface = document.createElement('canvas');
+      surface.width = Math.max(1, Math.round(width * scale));
+      surface.height = Math.max(1, Math.round(height * scale));
+      try {
+        const context = surface.getContext('2d');
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, surface.width, surface.height);
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(image, 0, 0, surface.width, surface.height);
+        return await new Promise(resolve => surface.toBlob(resolve, 'image/jpeg', documentPhoto ? .92 : .86));
+      } finally {
+        surface.width = surface.height = 0;
+      }
+    }
+
     function fileField(title, kind) {
       const definition = config.attachmentTypes[kind];
       const field = node('fieldset', '', 'file-box wide');
@@ -313,6 +337,8 @@
       const actions = node('div', '', 'upload-actions');
       const view = button('תצוגה');
       const remove = button('הסרה');
+      const original = button('שימוש במקור');
+      original.hidden = true;
       const picker = (text, camera) => {
         const box = node('label', '', 'upload-picker');
         const caption = node('span', text);
@@ -334,9 +360,10 @@
       const reset = () => {
         const selected = files.get(kind);
         if (selected?.url) URL.revokeObjectURL(selected.url);
+        if (selected?.optimizedUrl) URL.revokeObjectURL(selected.optimizedUrl);
         files.delete(kind);
         thumb.removeAttribute('src');
-        preview.hidden = view.hidden = remove.hidden = true;
+        preview.hidden = view.hidden = remove.hidden = original.hidden = true;
         upload.caption.textContent = 'העלאת קובץ';
         upload.input.setAttribute('aria-label', 'העלאת קובץ – ' + legend.textContent);
         fileState.textContent = fileError.textContent = '';
@@ -354,19 +381,52 @@
         }
         reset();
         const url = URL.createObjectURL(new Blob([file], {type: previewType}));
-        files.set(kind, {file, url, pdf, fileState});
+        const selected = {file, url, pdf, fileState};
+        files.set(kind, selected);
         filename.textContent = file.name;
         thumb.hidden = pdf;
         if (!pdf) thumb.src = url;
         preview.hidden = view.hidden = remove.hidden = false;
         upload.caption.textContent = 'החלפה';
         upload.input.setAttribute('aria-label', 'החלפה – ' + legend.textContent);
+        if (!pdf && file.size >= 700 * 1024 && thumb.decode) {
+          fileState.textContent = 'מכין את התמונה במכשיר…';
+          selected.ready = photoQueue = photoQueue.then(async () => {
+            if (files.get(kind) !== selected) return;
+            const smaller = await preparePhoto(thumb, kind);
+            // Replacing or removing a file invalidates its pending work.
+            if (files.get(kind) !== selected) return;
+            if (!smaller?.size || smaller.size >= file.size * .85) {
+              fileState.textContent = '';
+              return;
+            }
+            selected.optimizedUrl = URL.createObjectURL(smaller);
+            selected.optimized = smaller;
+            thumb.src = selected.optimizedUrl;
+            original.hidden = false;
+            const size = blob => (blob.size / 1048576).toFixed(2);
+            fileState.textContent = 'מוכן לשליחה בגודל ' + size(smaller) + ' MB במקום ' + size(file) + ' MB';
+          }).catch(() => {
+            // A browser without a decoder for this format can still send the original.
+            if (files.get(kind) === selected) fileState.textContent = '';
+          });
+        }
       };
       thumb.addEventListener('error', () => { thumb.hidden = true; });
       view.addEventListener('click', () => showPreview(files.get(kind)));
       remove.addEventListener('click', () => { reset(); upload.input.focus(); });
+      original.addEventListener('click', () => {
+        const selected = files.get(kind);
+        if (!selected?.optimized) return;
+        URL.revokeObjectURL(selected.optimizedUrl);
+        selected.optimized = selected.optimizedUrl = selected.reference = null;
+        thumb.src = selected.url;
+        original.hidden = true;
+        fileState.textContent = 'התמונה תישלח בגודל המקורי';
+        view.focus();
+      });
       form.addEventListener('reset', reset);
-      actions.append(camera.box, upload.box, view, remove);
+      actions.append(camera.box, upload.box, view, remove, original);
       preview.append(thumb, filename);
       field.append(legend, details, preview, actions, fileState, fileError);
       return field;
@@ -379,8 +439,8 @@
       } else {
         preview.alt = 'תצוגה מקדימה של התמונה';
       }
-      preview.src = file.url;
-      byId('open-file').href = file.url;
+      preview.src = file.optimizedUrl || file.url;
+      byId('open-file').href = preview.src;
       byId('preview-content').replaceChildren(preview);
       byId('file-dialog').showModal();
     }
@@ -578,6 +638,7 @@
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
+        reader.onabort = reject;
         reader.onload = () => resolve(reader.result.split(',')[1]);
         reader.readAsDataURL(file);
       });
@@ -762,19 +823,39 @@
           if (!result.ok) return result;
           needsResume = false;
         }
-        const references = {};
-        for (const [kind, selected] of files) {
-          if (!selected.reference) {
-            status.textContent = 'מעלה קובץ ' + (progress.value + 1) + ' מתוך ' + files.size + '…';
-            const result = await rpc('uploadZamirInternalFile', requestId, kind, await encodeFile(selected.file));
-            if (!result.reference) return result.error ? result : null;
-            selected.reference = result.reference;
+        const pending = [...files].filter(([, selected]) => !selected.reference);
+        const report = () => {
+          progress.value = files.size - [...files.values()].filter(item => !item.reference).length;
+          status.textContent = 'מעלה קבצים… הושלמו ' + progress.value + ' מתוך ' + files.size;
+        };
+        if (pending.length) report();
+        let failure;
+        // Wait for both workers before allowing a retry. Successful uploads are reused.
+        async function transfer() {
+          while (!failure && pending.length) {
+            const [kind, selected] = pending.shift();
+            try {
+              await selected.ready;
+              const encoded = await encodeFile(selected.optimized || selected.file);
+              if (failure) return;
+              const result = await rpc('uploadZamirInternalFile', requestId, kind, encoded);
+              if (!result?.reference) {
+                if (!failure || result?.field) failure = result?.error ? result : {};
+                return;
+              }
+              selected.reference = result.reference;
+              selected.fileState.textContent = 'הקובץ הועלה';
+              report();
+            } catch (_) {
+              failure ||= {};
+            }
           }
-          references[kind] = selected.reference;
-          selected.fileState.textContent = 'הקובץ הועלה';
-          progress.value += 1;
         }
-        status.textContent = 'שומר את הטופס ואת ההסכם החתום…';
+        await Promise.all(config.hosted && pending.length > 1 ? [transfer(), transfer()] : [transfer()]);
+        if (failure) return failure;
+        const references = Object.fromEntries([...files].map(([kind, file]) => [kind, file.reference]));
+        status.textContent = (files.size ? 'העלאת הקבצים הושלמה. ' : '') +
+          'שומר את הטופס ואת ההסכם החתום… נא להשאיר את הדף פתוח עד לאישור השמירה.';
         return rpc('submitZamirInternalIntake', pendingPayload, signature, references);
       }
 
