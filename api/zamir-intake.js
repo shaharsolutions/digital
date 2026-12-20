@@ -10,7 +10,7 @@ const GOOGLE_LOGIN = 'https://script.google.com/macros/s/AKfycbzBGmoRP_Ftlj7cH2l
 const SESSION_COOKIE = '__Host-zamir-session';
 const LOGIN_COOKIE = '__Host-zamir-login';
 const METHODS = new Set([
-  'getZamirStaffRecord', 'searchZamirStaffRecords', 'saveZamirStaffRecord', 'prepareZamirStaffAttachment', 'approveZamirPublicRecord',
+  'getZamirStaffRecord', 'searchZamirStaffRecords', 'saveZamirStaffRecord', 'prepareZamirStaffAttachment', 'approveZamirPublicRecord', 'saveZamirDeclaration',
 ]);
 const PUBLIC_METHODS = new Set(['saveZamirStaffRecord', 'prepareZamirStaffAttachment']);
 const TEMPLATE = readFileSync(join(__dirname, '_lib', 'zamir-intake-template.html'), 'utf8');
