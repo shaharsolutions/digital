@@ -24,6 +24,8 @@ function secureCookie(name, value, maxAge) {
 }
 
 const SIGN_IN_SCRIPT = `<script>
+  const form = document.getElementById('staff-code-sign-in');
+  form.action += window.location.hash;
   const link = document.getElementById('google-sign-in');
   const status = document.getElementById('sign-in-status');
   let generation = 0;
@@ -70,12 +72,18 @@ function page(title, text, signIn, origin, footer = '') {
   h1{margin:0;font-size:clamp(1.65rem,5vw,2.2rem);text-wrap:balance}
   section{padding:24px clamp(18px,6vw,32px)}
   section p{line-height:1.6;margin:0 0 16px;text-wrap:pretty}
-  a{display:inline-flex;min-height:46px;align-items:center;padding:9px 15px;border-radius:9px;background:#204c3b;color:#fff;font-weight:700;text-decoration:none}
-  a:hover{background:#173d2e}
-  a:focus-visible{outline:3px solid #639777;outline-offset:3px}
+  form{display:grid;gap:8px;margin-bottom:16px}
+  input{min-width:0;min-height:46px;padding:9px 12px;border:1px solid #779087;border-radius:9px;font:inherit}
+  a,button{display:inline-flex;width:fit-content;min-height:46px;align-items:center;padding:9px 15px;border:0;border-radius:9px;background:#204c3b;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+  a:hover,button:hover{background:#173d2e}
+  a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #639777;outline-offset:3px}
 </style></head>
 <body><main><header><p>פנסיון משפחתי זמיר</p><h1>${title}</h1></header>
-<section><p>${text}</p>${signIn ? `<a id="google-sign-in" href="${origin}${FORM_PATH}?session=start">כניסה עם חשבון Google</a>
+<section><p>${text}</p>${signIn ? `<form id="staff-code-sign-in" method="post" action="${FORM_PATH}?session=staff-code">
+<label for="staff-code">קוד צוות</label>
+<input id="staff-code" name="code" type="password" autocomplete="current-password" dir="ltr" maxlength="32" required>
+<button type="submit">כניסה עם קוד צוות</button>
+</form><a id="google-sign-in" href="${origin}${FORM_PATH}?session=start">כניסה עם חשבון Google</a>
 <p id="sign-in-status" role="status" style="margin:12px 0 0"></p>` : ''}${footer}</section>
 </main>${signIn ? SIGN_IN_SCRIPT : ''}</body></html>`;
 }
@@ -109,6 +117,11 @@ function createZamirHandler({
       if (!response.ok) throw new Error('Relay unavailable');
       return response.json();
     };
+    const getSession = reply => {
+      const {session: value, maxAge} = reply.data || {};
+      return reply.status === 200 && /^[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(value || '') &&
+        Number.isSafeInteger(maxAge) && maxAge > 0 && maxAge <= 14400 ? secureCookie(SESSION_COOKIE, value, maxAge) : '';
+    };
 
     if (req.headers.host !== allowedHost) return redirect(origin + FORM_PATH);
     const requestOrigin = req.headers.origin;
@@ -140,10 +153,9 @@ function createZamirHandler({
           return redirect(FORM_PATH);
         }
         const reply = await relay({action: 'exchange', code, verifier});
-        const {session: value, maxAge} = reply.data || {};
-        if (reply.status === 200 && /^[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(value || '') &&
-            Number.isSafeInteger(maxAge) && maxAge > 0 && maxAge <= 14400) {
-          res.setHeader('Set-Cookie', [clearLogin, secureCookie(SESSION_COOKIE, value, maxAge)]);
+        const signedIn = getSession(reply);
+        if (signedIn) {
+          res.setHeader('Set-Cookie', [clearLogin, signedIn]);
           if (popup) {
             const footer = '<a href="/zamirdogs">פתיחת טופס הקליטה</a><script>window.close()</script>';
             return sendPage(200, page('החשבון אומת', 'טופס הקליטה זמין באתר פנסיון זמיר.', false, origin, footer));
@@ -151,6 +163,20 @@ function createZamirHandler({
           return redirect(FORM_PATH);
         }
         return sendPage(401, page('הכניסה לא הושלמה', 'אישור הכניסה פג או שהחשבון אינו מורשה.', true, origin));
+      }
+      if (req.method === 'POST' && action === 'staff-code') {
+        const code = typeof req.body === 'string' ? new URLSearchParams(req.body).get('code') : req.body?.code;
+        const normalized = typeof code === 'string' ? code.trim().toLowerCase() : '';
+        if (/^[a-f0-9]{32}$/.test(normalized)) {
+          const reply = await relay({action: 'staff-code', code: normalized});
+          const signedIn = getSession(reply);
+          if (signedIn) {
+            res.setHeader('Set-Cookie', signedIn);
+            return redirect(FORM_PATH);
+          }
+          if (reply.status !== 401) throw new Error('Staff code sign-in unavailable');
+        }
+        return sendPage(401, page('הכניסה לא הושלמה', 'קוד הצוות לא התקבל. בדקו את הקוד ונסו שוב.', true, origin));
       }
       if (req.method === 'POST' && action === 'out') {
         res.setHeader('Set-Cookie', secureCookie(SESSION_COOKIE, '', 0));
@@ -179,6 +205,7 @@ function createZamirHandler({
       if (reply.status === 401) return res.status(401).json({error: 'הכניסה לצוות נדרשת. רעננו את הדף כדי להתחבר.'});
       return res.status(reply.status === 200 ? 200 : 400).json(reply.data || {error: reply.error});
     } catch (_) {
+      if (action === 'staff-code') return sendPage(503, page('הכניסה אינה זמינה כעת', 'נסו שוב בעוד רגע.', true, origin));
       if (req.method !== 'GET') return res.status(503).json({error: 'החיבור למערכת אינו זמין כרגע. נסו שוב.'});
       return sendPage(503, page('הקליטה אינה זמינה כעת', 'נסו לפתוח את הטופס שוב בעוד רגע.', false, origin));
     }
