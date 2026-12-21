@@ -144,8 +144,12 @@ function createZamirHandler({
       if (req.method !== 'POST') return res.status(405).end();
       const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
       const methods = input?.publicToken || !session ? PUBLIC_METHODS : METHODS;
+      const form = input?.args?.[0];
+      // Keep the larger allowance scoped to the signed intake RPC. Leave room for relay credentials.
+      const sizeLimit = input?.method === 'saveZamirStaffRecord' && form?.fastAction === 'accept' &&
+        form.deferFiling === true && !form.id && !form.revision ? 2032 * 1024 : 500 * 1024;
       if (!methods.has(input?.method) || !Array.isArray(input.args) || input.args.length > 2 ||
-          Buffer.byteLength(JSON.stringify(input.args)) > 500 * 1024) {
+          Buffer.byteLength(JSON.stringify(input.args)) > sizeLimit) {
         return res.status(!session || input?.publicToken ? 401 : 400).json({error: 'לא ניתן להשלים את הפעולה.'});
       }
       const {method, args, publicToken} = input;
