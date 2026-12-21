@@ -254,7 +254,8 @@
     const documentPicker = Object.values(imageTypes).filter((type, index, all) => all.indexOf(type) === index).join(',') +
       ',.jpg,.jpeg,.png,.webp,.heic,.heif';
     let photoQueue = Promise.resolve();
-    let requestId = config.requestId || crypto.randomUUID();
+    let requestId;
+    const showIntakeTiming = !config.publicForm && new URLSearchParams(location.search).get('timing') === '1';
     let selectedRecord;
     let savedId;
     let busy = false;
@@ -923,7 +924,7 @@
       clearSignature();
       signing.hidden = signing.disabled = Boolean(record) || !config.signing;
       touched.clear();
-      requestId = config.requestId || crypto.randomUUID();
+      requestId = config.requestId || (!record && config.reservedIds?.shift()) || crypto.randomUUID();
       dirty = false;
       byId('staff-status').textContent = byId('staff-error').textContent = '';
       byId('intake-heading').textContent = record ? 'עריכת טופס קליטה' : 'טופס קליטה חדש';
@@ -1098,6 +1099,7 @@
       touched.add(event.target.name);
     });
     form.addEventListener('submit', async event => {
+      const started = performance.now();
       event.preventDefault();
       if (busy) return;
       const status = byId('staff-status');
@@ -1216,6 +1218,11 @@
       path(config.publicForm ? '' : formHash(savedId));
       byId('success-heading').textContent = config.publicForm ? 'הטופס נשלח לפנסיון' : selectedRecord ? 'השינויים נשמרו' : 'הטופס נשמר';
       byId('success-time').textContent = 'מועד השליחה ' + displayTimestamp(result.timestamp);
+      const elapsed = () => ((performance.now() - started) / 1000).toFixed(3);
+      if (showIntakeTiming) {
+        byId('success-time').textContent += ' · שמירה ' + elapsed() + ' שניות' +
+          (Number.isFinite(result.serverMs) ? ' · עיבוד בשרת ' + result.serverMs + ' מ״ש' : '');
+      }
       const filingStatus = byId('filing-status');
       filingStatus.textContent = result.filingPending ? 'מכין את ה־PDF החתום…' : '';
       byId('open-saved').disabled = false;
@@ -1232,6 +1239,7 @@
           if (!pdf?.ok) throw new Error('PDF pending');
           pdfReady = true;
           if (navigation === sequence) {
+            if (showIntakeTiming) byId('success-time').textContent += ' · PDF ' + elapsed() + ' שניות';
             filingStatus.textContent = 'ה־PDF החתום מוכן. ';
             const link = !config.publicForm && privateDriveLink(pdf.agreementUrl, 'פתיחת ה־PDF');
             if (link) filingStatus.append(link, ' ');
