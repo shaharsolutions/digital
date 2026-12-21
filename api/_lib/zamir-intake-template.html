@@ -481,12 +481,12 @@
       };
       try {
         const standard = await encode(documentPhoto ? 2560 : 1920, documentPhoto ? .92 : .86);
-        if (!standard || !config.signedUploadChars || selectedRecord || standard.size <= 480 * 1024) return standard;
+        if (!standard || !config.signedUploadChars || selectedRecord || standard.size <= 250 * 1024) return standard;
         // Always resize from the original. Preserve a readable document even for noisy phone photos.
-        const compact = await encode(documentPhoto ? 2048 : 1800, .8);
+        const compact = await encode(documentPhoto ? 1920 : 1680, .76);
         if (!compact || compact.size >= standard.size) return standard;
-        if (compact.size <= 760 * 1024) return compact;
-        const smaller = await encode(documentPhoto ? 1920 : 1600, .74);
+        if (compact.size <= 350 * 1024) return compact;
+        const smaller = await encode(documentPhoto ? 1664 : 1536, .69);
         return smaller && smaller.size < compact.size ? smaller : compact;
       } finally {
         surface.width = surface.height = 0;
@@ -1226,7 +1226,9 @@
         let pdfReady = false;
         async function finish() {
           if (!result.queued) return rpc('saveZamirStaffRecord', payload, files);
-          const pdf = await rpc('saveZamirStaffRecord', {requestId: payload.requestId, fastAction: 'pdf'});
+          const {fastAction, ...snapshot} = payload;
+          const pdf = await rpc('saveZamirStaffRecord', {requestId: payload.requestId, fastAction: 'pdf',
+            snapshot: config.renderFromSnapshot ? snapshot : undefined});
           if (!pdf?.ok) throw new Error('PDF pending');
           pdfReady = true;
           if (navigation === sequence) {
