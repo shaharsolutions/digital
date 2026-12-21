@@ -467,17 +467,27 @@
       const {naturalWidth: width, naturalHeight: height} = image;
       if (!width || !height) return null;
       const documentPhoto = kind !== 'dog';
-      const scale = Math.min(1, (documentPhoto ? 2560 : 1920) / Math.max(width, height));
       const surface = document.createElement('canvas');
-      surface.width = Math.max(1, Math.round(width * scale));
-      surface.height = Math.max(1, Math.round(height * scale));
-      try {
+      const encode = async (longEdge, quality) => {
+        const scale = Math.min(1, longEdge / Math.max(width, height));
+        surface.width = Math.max(1, Math.round(width * scale));
+        surface.height = Math.max(1, Math.round(height * scale));
         const context = surface.getContext('2d');
         context.fillStyle = '#fff';
         context.fillRect(0, 0, surface.width, surface.height);
         context.imageSmoothingQuality = 'high';
         context.drawImage(image, 0, 0, surface.width, surface.height);
-        return await new Promise(resolve => surface.toBlob(resolve, 'image/jpeg', documentPhoto ? .92 : .86));
+        return new Promise(resolve => surface.toBlob(resolve, 'image/jpeg', quality));
+      };
+      try {
+        const standard = await encode(documentPhoto ? 2560 : 1920, documentPhoto ? .92 : .86);
+        if (!standard || !config.signedUploadChars || selectedRecord || standard.size <= 480 * 1024) return standard;
+        // Always resize from the original. Preserve a readable document even for noisy phone photos.
+        const compact = await encode(documentPhoto ? 2048 : 1800, .8);
+        if (!compact || compact.size >= standard.size) return standard;
+        if (compact.size <= 760 * 1024) return compact;
+        const smaller = await encode(documentPhoto ? 1920 : 1600, .74);
+        return smaller && smaller.size < compact.size ? smaller : compact;
       } finally {
         surface.width = surface.height = 0;
       }
@@ -1137,21 +1147,25 @@
       let uploadingFailed = false;
       try {
         const inline = new Map();
-        // Leave room below the relay's RPC limit for file names and the signature.
-        let budget = Math.min(config.inlineUploadChars || 0, 460 * 1024 - new TextEncoder().encode(JSON.stringify(payload)).length);
-        for (const [, file] of unstaged) {
-          const source = file.optimized || file.file;
-          const length = 4 * Math.ceil(source.size / 3);
-          if (length > budget) continue;
-          inline.set(file, await encodeFile(source));
-          budget -= length;
+        // Wait for local resizing before choosing the transfer path, even on an immediate submit.
+        await Promise.all(unstaged.map(([, file]) => file.ready));
+        const sizes = unstaged.map(([, file]) => 4 * Math.ceil((file.optimized || file.file).size / 3));
+        const payloadBytes = new TextEncoder().encode(JSON.stringify(payload)).length;
+        const fullSize = sizes.reduce((sum, size) => sum + size, 0);
+        const singleRequest = payload.deferFiling && config.fastIntake && entries.length === unstaged.length &&
+          fullSize <= config.signedUploadChars && fullSize + payloadBytes <= 1992 * 1024;
+        // A mixed or edited form still uses the old RPC limit after the staged files have uploaded.
+        let budget = singleRequest ? fullSize : Math.min(config.inlineUploadChars || 0, 460 * 1024 - payloadBytes);
+        for (const [index, [, file]] of unstaged.entries()) {
+          if (sizes[index] > budget) continue;
+          inline.set(file, await encodeFile(file.optimized || file.file));
+          budget -= sizes[index];
         }
         const pending = unstaged.filter(([, file]) => !inline.has(file));
         for (let offset = 0; offset < pending.length && !result; offset += 2) {
           const batch = pending.slice(offset, offset + 2);
           status.textContent = 'מעלה קבצים (' + Math.min(offset + batch.length, pending.length) + ' מתוך ' + pending.length + ')…';
           const results = await Promise.allSettled(batch.map(async ([kind, file]) => {
-            await file.ready;
             const transfer = await rpc('stageAttachment', requestId, kind, await encodeFile(file.optimized || file.file));
             if (!transfer?.reference) return {error: transfer?.error || 'העלאת הקובץ נכשלה. אפשר לנסות שוב.'};
             file.reference = transfer.reference;
