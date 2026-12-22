@@ -1,0 +1,26 @@
+{
+  "name": "שחר פתרונות דיגיטליים",
+  "short_name": "שחר פתרונות",
+  "description": "פתרונות דיגיטליים מתקדמים לעסקים: פיתוח מערכות ניהול, טפסים חכמים, דפי נחיתה ואוטומציות.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#01263a",
+  "theme_color": "#01263a",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png?v=2",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

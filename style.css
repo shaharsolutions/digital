@@ -98,7 +98,7 @@ img {
 .hero-section {
     background: linear-gradient(135deg, var(--dark-bg) 0%, #1e3a8a 50%, #0f172a 100%);
     color: var(--white);
-    padding: 8rem 0 25rem; /* Increased bottom padding greatly to prevent overlap */
+    padding: 5.5rem 0 25rem; /* Balanced top spacing with brand emblem; large bottom padding prevents wave overlap */
     position: relative;
     overflow: hidden;
     text-align: center;
@@ -144,6 +144,36 @@ img {
     margin: 0 auto;
     position: relative;
     z-index: 20; /* High z-index to stay above the wave */
+}
+
+.hero-brand {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    border-radius: 18px;
+    transition: transform 180ms ease;
+}
+
+.hero-brand:hover {
+    transform: translateY(-2px);
+}
+
+.hero-brand:active {
+    transform: scale(0.96);
+}
+
+.hero-brand-mark {
+    width: 76px;
+    height: 76px;
+    display: block;
+    border-radius: 18px;
+    outline: 1px solid oklch(1 0 0 / 0.14);
+    outline-offset: -1px;
+    box-shadow:
+        0 14px 32px -10px rgba(0, 0, 0, 0.55),
+        0 0 30px -4px rgba(8, 174, 230, 0.3);
 }
 
 .hero-section h1 {
@@ -1159,7 +1189,37 @@ img {
 }
 
 .footer-cta {
-    margin-bottom: 3rem;
+    margin-bottom: 2.5rem;
+}
+
+.footer-brand {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2rem;
+}
+
+.footer-brand-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    border-radius: 12px;
+    transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.footer-brand-link:hover {
+    opacity: 0.92;
+    transform: translateY(-2px);
+}
+
+.footer-brand-link:active {
+    transform: scale(0.96);
+}
+
+.footer-brand-logo {
+    height: 116px;
+    width: auto;
+    display: block;
 }
 
 .footer-copyright {
@@ -1292,7 +1352,10 @@ img {
 @media (max-width: 768px) {
     .section { padding: 4rem 0; }
     .section-title { font-size: 1.9rem; }
-    .hero-section { padding: 5rem 0 8rem; }
+    .hero-section { padding: 3.75rem 0 8rem; }
+    .hero-brand { margin-bottom: 1.25rem; }
+    .hero-brand-mark { width: 64px; height: 64px; border-radius: 15px; }
+    .footer-brand-logo { height: 100px; }
     .hero-section h1 { font-size: 2.2rem; }
     .hero-section h2 { font-size: 1.15rem; }
     .hero-intro { font-size: 1rem; }
