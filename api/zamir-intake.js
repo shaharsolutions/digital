@@ -10,6 +10,7 @@ const STAFF_RELAY = 'https://script.google.com/macros/s/AKfycbzR46l7EVEpPlMdPlZ-
 const GOOGLE_LOGIN = 'https://script.google.com/macros/s/AKfycbzBGmoRP_Ftlj7cH2lr1bn9dDF_z7nfJ0YfiIsaVZCBJkdHhuOFwt-8xh5LYk6qFsN-hw/exec';
 const SESSION_COOKIE = '__Host-zamir-session';
 const LOGIN_COOKIE = '__Host-zamir-login';
+const recordId = value => typeof value === 'string' && /^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|forms-\d{1,9})$/i.test(value) ? value : '';
 const METHODS = new Set([
   'getZamirStaffRecord', 'searchZamirStaffRecords', 'saveZamirStaffRecord', 'prepareZamirStaffAttachment', 'approveZamirPublicRecord', 'saveZamirDeclaration',
 ]);
@@ -97,7 +98,11 @@ function createZamirHandler({
         if (!validRelay) throw new Error('Missing relay configuration');
         const verifier = crypto.randomBytes(32).toString('hex');
         const challenge = crypto.createHash('sha256').update(verifier).digest('hex');
-        res.setHeader('Set-Cookie', secureCookie(LOGIN_COOKIE, (req.query.window === '1' ? 'p' : 't') + verifier, 600));
+        // Keep the requested destination alongside the existing login challenge.
+        // It grants no access. Record reads still require a staff session.
+        const target = recordId(req.query.form);
+        const state = (req.query.window === '1' ? 'p' : 't') + verifier + (target ? '.' + target : '');
+        res.setHeader('Set-Cookie', secureCookie(LOGIN_COOKIE, state, 600));
         const link = new URL(loginUrl);
         link.search = new URLSearchParams({site: 'signin', challenge});
         return redirect(link.href);
@@ -106,11 +111,14 @@ function createZamirHandler({
         const code = req.query?.code;
         const pendingLogin = getCookie(req, LOGIN_COOKIE);
         const popup = pendingLogin.startsWith('p');
-        const verifier = pendingLogin.replace(/^[pt]/, '');
+        const [verifier, requested] = pendingLogin.replace(/^[pt]/, '').split('.');
+        const target = recordId(requested);
+        const destination = FORM_PATH + (target ? '#form=' + encodeURIComponent(target) : '');
+        const retryUrl = FORM_PATH + '?session=start' + (target ? '&amp;form=' + encodeURIComponent(target) : '');
         const clearLogin = secureCookie(LOGIN_COOKIE, '', 0);
         res.setHeader('Set-Cookie', clearLogin);
         if (typeof code !== 'string' || !/^[a-f0-9]{64}$/.test(code) || !/^[a-f0-9]{64}$/.test(verifier)) {
-          return redirect(FORM_PATH);
+          return redirect(destination);
         }
         const reply = await relay({action: 'exchange', code, verifier});
         const signedIn = getSession(reply);
@@ -120,10 +128,10 @@ function createZamirHandler({
             const footer = '<a href="/zamirdogs">פתיחת הסכם קבלת אורחים</a><script>window.close()</script>';
             return sendPage(200, page('החשבון אומת', 'הסכם קבלת אורחים זמין באתר פנסיון זמיר.', footer));
           }
-          return redirect(FORM_PATH);
+          return redirect(destination);
         }
         return sendPage(401, page('הכניסה לצוות לא הושלמה', 'אישור הכניסה פג או שהחשבון אינו מורשה.',
-          '<a href="/zamirdogs?session=start">כניסה לצוות</a> <a href="/zamirdogs">חזרה להסכם קבלת אורחים</a>'));
+          '<a href="' + retryUrl + '">כניסה לצוות</a> <a href="' + destination + '">חזרה להסכם קבלת אורחים</a>'));
       }
       if (req.method === 'POST' && action === 'out') {
         res.setHeader('Set-Cookie', secureCookie(SESSION_COOKIE, '', 0));

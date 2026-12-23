@@ -108,6 +108,9 @@
     .file-preview output { margin: 0; }
     .inline-checkbox { padding-inline: 9px; }
     .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    #record-login a { display: inline-flex; align-items: center; min-height: 46px; padding: 9px 17px; border-radius: 9px; text-decoration: none; font-weight: 700; }
+    .saved-signature { display: block; width: min(100%, 360px); height: auto; background: white; border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; }
+    .signed-terms { white-space: pre-line; overflow-wrap: anywhere; }
     .record-header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
     .record-header .actions, #record-timestamps { margin: 0; }
     #record-timestamps { color: var(--muted); font-size: .92rem; margin-block-start: 4px; }
@@ -170,7 +173,12 @@
       <p id="search-status" role="status"></p>
       <ul id="search-results" class="result-list"></ul>
     </section>
-    <section id="intake-screen" class="screen" aria-labelledby="intake-heading">
+    <section id="record-login" class="screen card" hidden aria-labelledby="record-login-heading">
+      <h2 id="record-login-heading" tabindex="-1">צפייה בהסכם השמור</h2>
+      <p>כדי לצפות בפרטי ההסכם ובחתימה, יש להיכנס עם חשבון הצוות של הפנסיון.</p>
+      <a class="primary" id="login-to-record" href="/zamirdogs?session=start">כניסת צוות ופתיחת ההסכם</a>
+    </section>
+    <section id="intake-screen" class="screen" hidden aria-labelledby="intake-heading">
       <h2 id="intake-heading" tabindex="-1">הסכם חדש</h2>
       <nav id="section-links" aria-label="חלקי הטופס"></nav>
       <form id="intake" novalidate autocomplete="off">
@@ -262,7 +270,7 @@
     const signaturePad = byId('signature-pad');
     const pen = signaturePad.getContext('2d');
     let signaturePoint, signaturePointer, hasSignature = false;
-    const screens = ['intake-screen', 'search-screen', 'record-screen'];
+    const screens = ['intake-screen', 'search-screen', 'record-screen', 'record-login'];
     const attachments = new Map();
     const imageTypes = {jpeg: 'image/jpeg', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif'};
     const documentPicker = Object.values(imageTypes).filter((type, index, all) => all.indexOf(type) === index).join(',') +
@@ -492,6 +500,8 @@
         else details.push(...demo.get(id).details.filter(item => item.title === 'שם מלא של החותם'));
         const timestamp = demo.get(id)?.timestamp || displayTimestamp(new Date().toISOString());
         demo.set(id, {id, revision: id, timestamp, updatedAt: form.id ? new Date().toISOString() : '',
+          signaturePng: form.signature?.png || demo.get(id)?.signaturePng,
+          signedTerms: form.signature ? config.signing.terms : demo.get(id)?.signedTerms,
           values, details, attachments: Object.fromEntries([...attachments].map(([kind, field]) => [kind,
             field.entries().map(file => ({id: file.id || file.reference, name: file.name, unavailable: true}))]))});
         return {ok: true, id, timestamp, updatedAt: demo.get(id).updatedAt};
@@ -989,9 +999,6 @@
     byId('logout-form').addEventListener('submit', event => { if (!allowLeave()) event.preventDefault(); });
     byId('staff-login').addEventListener('click', event => {
       if (!allowLeave()) return event.preventDefault();
-      if (new URLSearchParams(location.hash.slice(1)).has('form')) {
-        sessionStorage.setItem('zamir-record-after-login', location.hash);
-      }
     });
     byId('file-dialog').addEventListener('close', () => {
       byId('preview-content').replaceChildren();
@@ -1035,7 +1042,10 @@
     }
 
     function path(hash = '') {
-      history.replaceState(null, '', location.pathname + location.search + hash);
+      const query = new URLSearchParams(location.search);
+      query.delete('form');
+      query.delete('edit');
+      history.replaceState(null, '', location.pathname + (query.size ? '?' + query : '') + hash);
     }
 
     function beginNew() {
@@ -1060,7 +1070,7 @@
 
     // Show the submitted values immediately, including fields only available in
     // the editor (for example owner ID). Keep legacy, read-only fields as well.
-    function renderRecordValues({values = {}, details = []}) {
+    function renderRecordValues({values = {}, details = [], signaturePng, signedTerms, updatedAt, changed = {}}) {
       const extra = new Map(details.map(({title, value}) => [title, value]));
       const groups = [];
       let group;
@@ -1070,7 +1080,8 @@
           if (title === 'פרטי הכלב') groups.unshift(group);
           else groups.push(group);
         } else if (type !== 'attachment') {
-          const value = Object.hasOwn(values, name) ? values[name] : extra.get(title);
+          // Legacy answers (such as discontinued choices) can be displayable but not editable.
+          const value = Object.hasOwn(changed, name) ? changed[name] : values[name] || extra.get(title);
           if (value) group.items.push({title, value, wide: type === 'paragraph'});
           extra.delete(title);
         }
@@ -1096,7 +1107,23 @@
           item.append(node('dt', title), data);
           list.append(item);
         }
+        if (items === signingItems && signedTerms) {
+          container.append(node('h3', 'ההצהרה שנחתמה'), node('p', signedTerms, 'terms signed-terms'));
+        }
         container.append(node('h3', title), list);
+      }
+      if (signaturePng || signingItems.length) {
+        const label = updatedAt ? 'החתימה המקורית, לפני עריכת הטופס' : 'חתימת החותם';
+        const missing = () => node('p', 'תמונת החתימה אינה זמינה. אם קיים הסכם חתום, אפשר לפתוח אותו במסמכים המצורפים.', 'help');
+        if (typeof signaturePng === 'string' && /^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(signaturePng)) {
+          const image = node('img', '', 'saved-signature');
+          image.alt = label;
+          image.onerror = () => image.replaceWith(missing());
+          image.src = 'data:image/png;base64,' + signaturePng;
+          container.append(node('strong', label), image);
+        } else if (details.some(item => item.title === 'שם מלא של החותם' || item.title === 'מועד החתימה')) {
+          container.append(missing());
+        }
       }
     }
 
@@ -1196,8 +1223,8 @@
       try {
         const record = await rpc('getZamirStaffRecord', id);
         if (sequence !== navigation) return;
-        if (record.error) {
-          error.textContent = record.error;
+        if (record.error || record.id !== id) {
+          error.textContent = record.error || 'לא ניתן לזהות את ההסכם המבוקש.';
           return;
         }
         if (edit && !record.filingPending) {
@@ -1410,7 +1437,9 @@
       // An edit contains only changed fields, so retain the rest of the saved form.
       displayRecord({
         id, timestamp: result.timestamp, updatedAt: result.updatedAt, filingPending: result.filingPending,
-        values: selectedRecord ? {...selectedRecord.values, ...payload} : values, details,
+        values: selectedRecord?.values || values, changed: selectedRecord ? payload : {}, details,
+        signaturePng: selectedRecord ? selectedRecord.signaturePng : payload.signature.png,
+        signedTerms: selectedRecord ? selectedRecord.signedTerms : config.signing.terms,
         attachments: Object.fromEntries([...attachments].map(([kind, field]) =>
           [kind, field.entries().map(({name, url, unavailable}) => ({name, url, unavailable}))])),
       }, heading);
@@ -1479,29 +1508,54 @@
       declarationDraft.maxLength = config.declarationMaxLength || 3500;
     }
     renderStaff();
-    resetIntake();
-    const initial = new URLSearchParams(location.hash.slice(1));
-    if (config.publicForm) {
-      if (initial.has('form')) byId('navigation-status').textContent = 'לפתיחת טופס שמור, עברו לכניסת צוות.';
-    } else {
-      const stored = config.hosted ? sessionStorage.getItem('zamir-record-after-login') : '';
-      if (stored) sessionStorage.removeItem('zamir-record-after-login');
-      const target = initial.has('form') || !stored ? initial : new URLSearchParams(stored.slice(1));
-      if (target.get('form')) {
-        // Do not invite entry into a new agreement while the saved one is loading.
-        byId('intake-screen').hidden = true;
-        const openTarget = async () => {
-          await showRecord(target.get('form'), target.get('edit') === '1');
-          const error = byId('navigation-error');
-          if (error.textContent && screens.every(id => byId(id).hidden)) {
-            const retry = button('ניסיון נוסף');
-            retry.onclick = openTarget;
-            error.append(' ', retry);
-          }
-        };
-        openTarget();
+    // New email links use a query parameter. Also support the original fragment
+    // links and a same-tab return from the explicit edit action after submission.
+    function openLinkedRecord(id, edit) {
+      if (!allowLeave()) return;
+      navigation++;
+      dirty = false;
+      if (!id || !/^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|forms-\d{1,9})$/i.test(id)) {
+        for (const screen of screens) byId(screen).hidden = true;
+        byId('navigation-status').textContent = '';
+        byId('navigation-error').textContent = 'הקישור להסכם אינו תקין. יש לפתוח את הקישור המלא מהמייל.';
+        return;
       }
+      path(formHash(id, edit));
+      if (config.publicForm) {
+        byId('staff-login').hidden = true;
+        byId('login-to-record').href = '/zamirdogs?session=start&form=' + encodeURIComponent(id);
+        showScreen('record-login', 'record-login-heading');
+        return;
+      }
+      for (const screen of screens) byId(screen).hidden = true;
+      const openTarget = async () => {
+        await showRecord(id, edit);
+        const error = byId('navigation-error');
+        if (error.textContent && screens.every(screen => byId(screen).hidden)) {
+          const retry = button('ניסיון נוסף');
+          retry.onclick = openTarget;
+          error.append(' ', retry);
+        }
+      };
+      openTarget();
     }
+
+    let stored = '';
+    if (config.hosted && !config.publicForm) {
+      try {
+        stored = sessionStorage.getItem('zamir-record-after-login') || '';
+        sessionStorage.removeItem('zamir-record-after-login');
+      } catch (_) { /* Email destinations survive sign-in without browser storage. */ }
+    }
+    const query = new URLSearchParams(location.search);
+    const initial = new URLSearchParams(location.hash.slice(1));
+    const target = query.has('form') ? query : initial.has('form') ? initial : new URLSearchParams(stored.slice(1));
+    if (target.has('form')) openLinkedRecord(target.get('form'), target !== query && target.get('edit') === '1');
+    else resetIntake();
+    window.addEventListener('hashchange', () => {
+      const target = new URLSearchParams(location.hash.slice(1));
+      if (target.has('form')) openLinkedRecord(target.get('form'), target.get('edit') === '1');
+    });
   </script>
 </body>
 </html>
