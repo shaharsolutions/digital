@@ -108,9 +108,17 @@
     .file-preview output { margin: 0; }
     .inline-checkbox { padding-inline: 9px; }
     .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .summary div, .attachment-name { overflow-wrap: anywhere; }
+    .record-header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+    .record-header .actions, #record-timestamps { margin: 0; }
+    #record-timestamps { color: var(--muted); font-size: .92rem; margin-block-start: 4px; }
+    #record-screen h3 { border-block-start: 1px solid var(--line); margin: 20px 0 0; padding-block-start: 18px; font-size: 1.1rem; }
+    #record-screen .help:empty { display: none; }
+    #filing-status a { color: var(--brand); }
+    .summary div, .attachment-name, #record-files li { overflow-wrap: anywhere; min-width: 0; }
+    #record-files a { display: block; align-content: center; min-width: 0; }
     .summary dt { color: var(--muted); font-size: .92rem; }
-    .summary dd { margin: 4px 0 0; font-weight: 700; white-space: pre-line; }
+    .summary dd { margin: 4px 0 0; font-weight: 700; white-space: pre-line; text-align: right; line-height: 1.45; }
+    @media (max-width: 370px) { .summary { grid-template-columns: 1fr; } }
     .screen { margin-block-start: 16px; }
     .result-list, .attachment-list { list-style: none; padding: 0; }
     .result-list li { border-block-start: 1px solid var(--line); padding-block: 12px; }
@@ -200,28 +208,24 @@
         </div>
       </form>
     </section>
-    <section id="success" class="card screen" hidden aria-labelledby="success-heading">
-      <h2 id="success-heading" tabindex="-1">הטופס נשמר</h2>
-      <p id="success-time"></p>
-      <p id="filing-status" class="help" role="status"></p>
-      <div class="actions">
-        <button type="button" class="primary" id="open-saved">פתיחת הטופס</button>
-        <button type="button" class="secondary" id="edit-saved">עריכת הטופס</button>
-        <button type="button" class="secondary" id="again">יצירת טופס חדש</button>
-      </div>
-    </section>
     <section id="record-screen" class="card screen" hidden aria-labelledby="record-heading">
-      <h2 id="record-heading" tabindex="-1">הסכם קבלת אורחים שמור</h2>
-      <p id="record-timestamps"></p>
+      <div class="record-header">
+        <div>
+          <h2 id="record-heading" tabindex="-1">הסכם קבלת אורחים שמור</h2>
+          <p id="record-timestamps"></p>
+        </div>
+        <div class="actions">
+          <button type="button" class="primary" id="edit-record" aria-describedby="edit-hint">עריכת הטופס</button>
+          <button type="button" class="secondary" id="again" hidden>יצירת טופס חדש</button>
+        </div>
+      </div>
+      <p id="edit-hint" class="help" role="status"></p>
+      <p id="filing-status" class="help" role="status"></p>
       <p id="review" class="help" hidden>הטופס נשמר וממתין לבדיקת השיוך במאגר.</p>
-      <p id="record-filing" class="help" hidden>הטופס נשמר וה־PDF עדיין בהכנה.</p>
-      <dl class="summary" id="record-values"></dl>
+      <div id="record-values"></div>
       <h3>מסמכים מצורפים</h3>
       <ul id="record-files" class="attachment-list"></ul>
-      <div class="actions">
-        <button type="button" class="primary" id="edit-record">עריכת הטופס</button>
-        <button type="button" class="secondary" id="approve-record" hidden>אישור ושיוך למאגר</button>
-      </div>
+      <button type="button" class="secondary" id="approve-record" hidden>אישור ושיוך למאגר</button>
     </section>
     <p class="status" id="navigation-error" role="alert"></p>
     <p id="navigation-status" role="status"></p>
@@ -258,7 +262,7 @@
     const signaturePad = byId('signature-pad');
     const pen = signaturePad.getContext('2d');
     let signaturePoint, signaturePointer, hasSignature = false;
-    const screens = ['intake-screen', 'search-screen', 'success', 'record-screen'];
+    const screens = ['intake-screen', 'search-screen', 'record-screen'];
     const attachments = new Map();
     const imageTypes = {jpeg: 'image/jpeg', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif'};
     const documentPicker = Object.values(imageTypes).filter((type, index, all) => all.indexOf(type) === index).join(',') +
@@ -268,7 +272,7 @@
     const showIntakeTiming = !config.publicForm && new URLSearchParams(location.search).get('timing') === '1';
     let warmedFor;
     let selectedRecord;
-    let savedId;
+    let filingTask;
     let busy = false;
 
     const signerName = byId('signer-name');
@@ -484,11 +488,13 @@
           name && Object.hasOwn(form, name)).map(([, , , , , name]) => [name, form[name]]))};
         const details = config.items.filter(([, , , , , name]) => values[name])
           .map(([, title, , , , name]) => ({title, value: values[name]}));
-        const timestamp = displayTimestamp(new Date().toISOString());
-        demo.set(id, {id, revision: id, timestamp: demo.get(id)?.timestamp || timestamp, updatedAt: form.id ? new Date().toISOString() : '',
+        if (form.signature) details.push({title: 'שם מלא של החותם', value: form.signature.name});
+        else details.push(...demo.get(id).details.filter(item => item.title === 'שם מלא של החותם'));
+        const timestamp = demo.get(id)?.timestamp || displayTimestamp(new Date().toISOString());
+        demo.set(id, {id, revision: id, timestamp, updatedAt: form.id ? new Date().toISOString() : '',
           values, details, attachments: Object.fromEntries([...attachments].map(([kind, field]) => [kind,
             field.entries().map(file => ({id: file.id || file.reference, name: file.name, unavailable: true}))]))});
-        return {ok: true, id, timestamp};
+        return {ok: true, id, timestamp, updatedAt: demo.get(id).updatedAt};
       }
       const upload = method === 'stageAttachment';
       const response = await fetch('/api/zamir-intake', {method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -993,6 +999,11 @@
     });
 
     function resetIntake(record) {
+      filingTask = null;
+      byId('record-values').replaceChildren();
+      byId('record-files').replaceChildren();
+      byId('filing-status').replaceChildren();
+      byId('edit-record').onclick = byId('approve-record').onclick = null;
       form.reset();
       for (const control of [signerName, signaturePad, acceptance]) fieldError(control, '');
       selectedRecord = record;
@@ -1029,11 +1040,11 @@
 
     function beginNew() {
       if (!allowLeave()) return;
+      navigation++;
       if (config.publicForm) {
         location.reload();
         return;
       }
-      navigation++;
       path();
       resetIntake();
     }
@@ -1047,83 +1058,164 @@
       showScreen('search-screen', 'query');
     };
 
+    // Show the submitted values immediately, including fields only available in
+    // the editor (for example owner ID). Keep legacy, read-only fields as well.
+    function renderRecordValues({values = {}, details = []}) {
+      const extra = new Map(details.map(({title, value}) => [title, value]));
+      const groups = [];
+      let group;
+      for (const [type, title, , , , name] of config.items) {
+        if (type === 'header' || type === 'section') {
+          group = {title, items: []};
+          if (title === 'פרטי הכלב') groups.unshift(group);
+          else groups.push(group);
+        } else if (type !== 'attachment') {
+          const value = Object.hasOwn(values, name) ? values[name] : extra.get(title);
+          if (value) group.items.push({title, value, wide: type === 'paragraph'});
+          extra.delete(title);
+        }
+      }
+      const signingItems = [];
+      for (const title of ['שם מלא של החותם', 'מועד החתימה', 'אישור תנאי ההסכם']) {
+        if (extra.get(title)) signingItems.push({title, value: extra.get(title), wide: title === 'אישור תנאי ההסכם'});
+        extra.delete(title);
+      }
+      if (signingItems.length && extra.get('שם מלא לאישור ההסכם') === signingItems[0].value) extra.delete('שם מלא לאישור ההסכם');
+      groups.push({title: 'פרטים נוספים', items: Array.from(extra, ([title, value]) => ({title, value, wide: true}))},
+        {title: 'אישור וחתימה', items: signingItems});
+      const container = byId('record-values');
+      container.replaceChildren();
+      for (const {title, items} of groups) {
+        if (!items.length) continue;
+        const list = node('dl', '', 'summary');
+        for (const {title, value, wide} of items) {
+          const item = node('div', '', wide ? 'wide' : '');
+          const isDate = dateFields.has(title);
+          const data = node('dd', isDate ? displayDate(value) : value);
+          data.dir = isDate || title === 'מועד החתימה' ? 'ltr' : 'auto';
+          item.append(node('dt', title), data);
+          list.append(item);
+        }
+        container.append(node('h3', title), list);
+      }
+    }
+
+    function renderRecordFiles(record) {
+      const documents = Object.entries(record.attachments).flatMap(([kind, entries]) => entries.map(entry => ({
+        ...entry, name: (kind === 'vaccine' ? 'חיסונים' : config.attachmentTypes[kind].title) + ' · ' + entry.name,
+      })));
+      if (record.agreementUrl) documents.push({name: 'ההסכם המקורי ב־Drive', url: record.agreementUrl});
+      const list = byId('record-files');
+      list.replaceChildren(...documents.map(entry => {
+        const item = node('li');
+        const link = !config.publicForm && privateDriveLink(entry.url, entry.name);
+        item.append(link || node('span', entry.name + (entry.unavailable ? ' · המסמך אינו זמין' : '')));
+        return item;
+      }));
+      if (!documents.length) list.append(node('li', record.filingPending ? 'המסמכים בהכנה.' : 'אין מסמכים מצורפים.'));
+    }
+
+    function renderReview({id, revision, review, pendingPublicReview, filingPending}) {
+      byId('review').hidden = !review;
+      const approve = byId('approve-record');
+      approve.hidden = !pendingPublicReview || Boolean(filingPending);
+      approve.onclick = null;
+      if (approve.hidden) return;
+      approve.onclick = async () => {
+        if (!window.confirm('לשייך את הטופס למאגר הלקוחות לפי הפרטים המוצגים?')) return;
+        const sequence = navigation;
+        approve.disabled = true;
+        const status = byId('navigation-status');
+        const error = byId('navigation-error');
+        status.textContent = 'משייך את הטופס למאגר…';
+        error.textContent = '';
+        try {
+          const result = await rpc('approveZamirPublicRecord', id, revision);
+          if (sequence !== navigation) return;
+          if (!result.ok) error.textContent = result.error || 'השיוך לא הושלם. אפשר לנסות שוב.';
+          else await showRecord(id);
+        } catch (_) {
+          if (sequence === navigation) error.textContent = 'השיוך לא הושלם. אפשר לנסות שוב.';
+        } finally {
+          if (sequence === navigation) status.textContent = '';
+          approve.disabled = false;
+        }
+      };
+    }
+
+    function displayRecord(record, heading = 'הסכם קבלת אורחים שמור') {
+      dirty = false;
+      const id = record.id;
+      path(config.publicForm ? '' : formHash(id));
+      byId('record-heading').textContent = heading;
+      byId('record-timestamps').textContent = 'נשלח ב־' + displayTimestamp(record.timestamp) + (record.updatedAt
+        ? ' · עודכן ב־' + displayTimestamp(record.updatedAt) : '');
+      renderReview(record);
+      byId('filing-status').textContent = record.filingPending ? 'הכנת ה־PDF והמסמכים נמשכת ברקע.' : '';
+      renderRecordValues(record);
+      renderRecordFiles(record);
+      const edit = byId('edit-record');
+      const hint = byId('edit-hint');
+      hint.textContent = config.publicForm ? 'לעריכה יש להיכנס עם חשבון הצוות.' : '';
+      edit.disabled = false;
+      edit.onclick = async () => {
+        const sequence = navigation;
+        edit.disabled = true;
+        if (filingTask) {
+          hint.textContent = config.publicForm ? 'בסיום הכנת המסמכים נעבור לכניסת צוות…' : 'הטופס ייפתח לעריכה בסיום הכנת המסמכים…';
+          await filingTask;
+          if (navigation !== sequence) return;
+        }
+        if (config.publicForm) {
+          // The guest token only allows submission. Hand off the ID, never the
+          // answers or credentials, to the existing authenticated return path.
+          try {
+            sessionStorage.setItem('zamir-record-after-login', formHash(id, true));
+            location.assign(byId('staff-login').href);
+          } catch (_) {
+            hint.textContent = 'לא ניתן להמשיך לכניסת צוות. יש לאפשר אחסון בדפדפן ולנסות שוב.';
+            edit.disabled = false;
+          }
+          return;
+        }
+        hint.textContent = 'טוען את הטופס לעריכה…';
+        await showRecord(id, true);
+        if (byId('record-screen').hidden) return;
+        edit.disabled = false;
+      };
+      showScreen('record-screen', 'record-heading');
+    }
+
     async function showRecord(id, edit = false) {
       if (!id || !allowLeave()) return;
       const sequence = ++navigation;
+      const fromReceipt = edit && !byId('record-screen').hidden;
+      const error = byId(fromReceipt ? 'edit-hint' : 'navigation-error');
       byId('navigation-error').textContent = '';
       byId('navigation-status').textContent = 'טוען את הטופס…';
       try {
         const record = await rpc('getZamirStaffRecord', id);
         if (sequence !== navigation) return;
         if (record.error) {
-          byId('navigation-error').textContent = record.error;
+          error.textContent = record.error;
           return;
         }
-        path(formHash(record.id, edit));
         if (edit && !record.filingPending) {
+          path(formHash(record.id, true));
           resetIntake(record);
           return;
         }
-        dirty = false;
-        savedId = record.id;
-        byId('record-timestamps').textContent = 'נשלח ב־' + displayTimestamp(record.timestamp) + (record.updatedAt
-          ? ' · עודכן ב־' + displayTimestamp(record.updatedAt) : '');
-        byId('review').hidden = !record.review;
-        byId('record-filing').hidden = !record.filingPending;
-        byId('record-filing').textContent = record.agreementUrl ? 'ה־PDF החתום מוכן. משלים את התיוק במאגר…' : 'הטופס נשמר. הכנת ה־PDF והמסמכים נמשכת ברקע.';
-        byId('edit-record').disabled = Boolean(record.filingPending);
-        const approve = byId('approve-record');
-        approve.hidden = !record.pendingPublicReview;
-        approve.onclick = async () => {
-          if (!window.confirm('לשייך את הטופס למאגר הלקוחות לפי הפרטים המוצגים?')) return;
-          approve.disabled = true;
-          const status = byId('navigation-status');
-          const error = byId('navigation-error');
-          status.textContent = 'משייך את הטופס למאגר…';
-          error.textContent = '';
-          try {
-            const result = await rpc('approveZamirPublicRecord', record.id, record.revision);
-            if (sequence !== navigation) return;
-            if (!result.ok) error.textContent = result.error || 'השיוך לא הושלם. אפשר לנסות שוב.';
-            else await showRecord(record.id);
-          } catch (_) {
-            if (sequence === navigation) error.textContent = 'השיוך לא הושלם. אפשר לנסות שוב.';
-          } finally {
-            if (sequence === navigation) status.textContent = '';
-            approve.disabled = false;
-          }
-        };
-        byId('record-values').replaceChildren(...record.details.map(({title, value}) => {
-          const item = node('div');
-          const isDate = dateFields.has(title);
-          const data = node('dd', isDate ? displayDate(value) : value);
-          data.dir = isDate || title === 'מועד החתימה' ? 'ltr' : 'auto';
-          item.append(node('dt', title), data);
-          return item;
-        }));
-        const documents = [
-          ...Object.entries(record.attachments).flatMap(([kind, entries]) => entries.map(entry => ({...entry,
-            name: (kind === 'vaccine' ? 'חיסונים' : config.attachmentTypes[kind].title) + ' · ' + entry.name}))),
-          ...(record.agreementUrl ? [{name: 'ההסכם המקורי ב־Drive', url: record.agreementUrl}] : []),
-        ];
-        byId('record-files').replaceChildren(...documents.map(entry => {
-          const item = node('li');
-          const link = privateDriveLink(entry.url, entry.name);
-          item.append(link || node('span', entry.name + ' · המסמך אינו זמין'));
-          return item;
-        }));
-        if (!documents.length && !record.filingPending) byId('record-files').append(node('li', 'אין מסמכים מצורפים.'));
-        showScreen('record-screen', 'record-heading');
+        // A pending lookup may lack the attachment names on the current receipt.
+        if (!fromReceipt) displayRecord(record);
+        if (edit) byId('edit-hint').textContent = 'המסמכים עדיין בהכנה. אפשר לנסות לערוך שוב בעוד רגע.';
       } catch (_) {
-        if (sequence === navigation) byId('navigation-error').textContent = 'לא ניתן לפתוח את הטופס כרגע. נסו שוב.';
+        if (sequence === navigation) error.textContent = 'לא ניתן לפתוח את הטופס כרגע. נסו שוב.';
       } finally {
         if (sequence === navigation) byId('navigation-status').textContent = '';
       }
     }
 
-    for (const [id, edit] of [['open-saved', false], ['edit-saved', true], ['edit-record', true], ['cancel-edit', false]]) {
-      byId(id).onclick = () => showRecord(id === 'cancel-edit' ? selectedRecord?.id : savedId, edit);
-    }
+    byId('cancel-edit').onclick = () => showRecord(selectedRecord?.id);
 
     byId('search-form').addEventListener('submit', async event => {
       event.preventDefault();
@@ -1306,23 +1398,30 @@
           fields.querySelector('[data-field="' + CSS.escape(result.field) + '"] input'))?.focus();
         return;
       }
-      dirty = false;
-      savedId = result.id;
-      path(config.publicForm ? '' : formHash(savedId));
-      byId('success-heading').textContent = config.publicForm ? 'הטופס נשלח לפנסיון' : selectedRecord ? 'השינויים נשמרו' : 'הטופס נשמר';
-      byId('success-time').textContent = 'מועד השליחה ' + displayTimestamp(result.timestamp);
+      const sequence = ++navigation;
+      const id = config.publicForm ? payload.requestId : result.id;
+      const heading = selectedRecord ? 'השינויים נשמרו' : config.publicForm ? 'הטופס נשלח לפנסיון' : 'הטופס נשמר';
+      const details = selectedRecord ? selectedRecord.details : [
+        {title: 'שם מלא של החותם', value: payload.signature.name},
+        {title: 'מועד החתימה', value: displayTimestamp(result.timestamp)},
+        {title: 'אישור תנאי ההסכם', value: config.signing.acceptance},
+      ];
+      // Use only acknowledged answers and file names until Drive links are ready.
+      // An edit contains only changed fields, so retain the rest of the saved form.
+      displayRecord({
+        id, timestamp: result.timestamp, updatedAt: result.updatedAt, filingPending: result.filingPending,
+        values: selectedRecord ? {...selectedRecord.values, ...payload} : values, details,
+        attachments: Object.fromEntries([...attachments].map(([kind, field]) =>
+          [kind, field.entries().map(({name, url, unavailable}) => ({name, url, unavailable}))])),
+      }, heading);
       const elapsed = () => ((performance.now() - started) / 1000).toFixed(3);
+      const timestamps = byId('record-timestamps');
       if (showIntakeTiming) {
-        byId('success-time').textContent += ' · שמירה ' + elapsed() + ' שניות' +
+        timestamps.textContent += ' · שמירה ' + elapsed() + ' שניות' +
           (Number.isFinite(result.serverMs) ? ' · עיבוד בשרת ' + result.serverMs + ' מ״ש' : '');
       }
       const filingStatus = byId('filing-status');
-      filingStatus.textContent = result.filingPending ? 'מכין את ה־PDF החתום…' : '';
-      byId('open-saved').disabled = false;
-      byId('edit-saved').disabled = Boolean(result.filingPending);
-      showScreen('success', 'success-heading');
       if (result.filingPending) {
-        const sequence = navigation;
         let pdfReady = false;
         async function finish() {
           if (!result.queued) return rpc('saveZamirStaffRecord', payload, files);
@@ -1332,7 +1431,7 @@
           if (!pdf?.ok) throw new Error('PDF pending');
           pdfReady = true;
           if (navigation === sequence) {
-            if (showIntakeTiming) byId('success-time').textContent += ' · PDF ' + elapsed() + ' שניות';
+            if (showIntakeTiming) timestamps.textContent += ' · PDF ' + elapsed() + ' שניות';
             filingStatus.textContent = 'ה־PDF החתום מוכן. ';
             const link = !config.publicForm && privateDriveLink(pdf.agreementUrl, 'פתיחת ה־PDF');
             if (link) filingStatus.append(link, ' ');
@@ -1340,27 +1439,38 @@
           }
           return rpc('saveZamirStaffRecord', {requestId: payload.requestId, fastAction: 'file'});
         }
-        finish().then(finished => {
+        filingTask = finish().then(finished => {
           if (!finished?.ok) throw new Error('Filing pending');
-          if (result.id === savedId && !byId('record-screen').hidden && !dirty) return showRecord(result.id);
           if (navigation !== sequence) return;
           filingStatus.textContent = 'ה־PDF החתום מוכן. ';
           const link = !config.publicForm && privateDriveLink(finished.agreementUrl, 'פתיחת ה־PDF');
           if (link) filingStatus.append(link, ' ');
           if (result.queued) filingStatus.append('התיוק הושלם.');
-          byId('open-saved').disabled = byId('edit-saved').disabled = false;
         }).catch(() => {
           if (navigation !== sequence) return;
           if (pdfReady) filingStatus.querySelector('span').textContent = 'התיוק יושלם ברקע.';
           else filingStatus.textContent = 'הטופס נשמר. הכנת ה־PDF תימשך ברקע.';
         });
+        await filingTask;
+        if (navigation !== sequence) return;
+        filingTask = null;
       }
+      // A background read is optional. It must never delay the receipt, interrupt
+      // editing, expose private links to guests or replace a later submission.
+      if (config.publicForm || byId('edit-record').disabled) return;
+      try {
+        const stored = await rpc('getZamirStaffRecord', id);
+        if (sequence !== navigation || stored?.id !== id || stored.filingPending || stored.error) return;
+        renderRecordValues(stored);
+        renderRecordFiles(stored);
+        renderReview(stored);
+      } catch (_) { /* The submitted details remain available offline. */ }
     });
 
     byId('logout-form').hidden = !config.hosted || config.publicForm;
     byId('staff-login').hidden = !config.publicForm;
     byId('staff-nav').hidden = Boolean(config.publicForm);
-    byId('open-saved').hidden = byId('edit-saved').hidden = Boolean(config.publicForm);
+    byId('again').hidden = Boolean(config.publicForm);
     byId('intake-audience').hidden = Boolean(config.publicForm);
     byId('trial-message').hidden = !config.trial;
     if (config.signing) {
@@ -1377,7 +1487,20 @@
       const stored = config.hosted ? sessionStorage.getItem('zamir-record-after-login') : '';
       if (stored) sessionStorage.removeItem('zamir-record-after-login');
       const target = initial.has('form') || !stored ? initial : new URLSearchParams(stored.slice(1));
-      if (target.has('form')) showRecord(target.get('form'), target.get('edit') === '1');
+      if (target.get('form')) {
+        // Do not invite entry into a new agreement while the saved one is loading.
+        byId('intake-screen').hidden = true;
+        const openTarget = async () => {
+          await showRecord(target.get('form'), target.get('edit') === '1');
+          const error = byId('navigation-error');
+          if (error.textContent && screens.every(id => byId(id).hidden)) {
+            const retry = button('ניסיון נוסף');
+            retry.onclick = openTarget;
+            error.append(' ', retry);
+          }
+        };
+        openTarget();
+      }
     }
   </script>
 </body>
