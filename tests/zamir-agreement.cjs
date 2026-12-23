@@ -143,6 +143,13 @@ async function check(browser, mobile) {
       }
     };
     await sign();
+    await page.$eval('#signer-name',e=>{e.value='  ';e.dispatchEvent(new Event('input',{bubbles:true}))});
+    await submit();
+    assert.ok(await text('#signer-name-error'));
+    assert.equal(await text('#signature-pad-error'),'');
+    assert.equal(accepted,undefined);
+    await page.$eval('#signer-name',e=>{e.value=''});
+    await page.type('#signer-name',signer);
     await click('#clear-signature');
     await submit();
     assert.ok(await text('#signature-pad-error'));
@@ -194,6 +201,12 @@ async function check(browser, mobile) {
     await click('#save-declaration');
     await opened('#declaration-feedback');
     assert.ok(changed.includes('בדיקה'));
+    assert.equal(signingError({...accepted.signature,accepted:false}).field,'accept-terms');
+    const invalidPdf=await run('POST',{method:save,args:[{requestId:'test',fastAction:'pdf',
+      snapshot:{signature:{...accepted.signature,png:blanks[0]}}}]});
+    assert.equal(invalidPdf.data.field,'signature');
+    const good=await run('POST',{method:save,publicToken:'test',args:[{...accepted,fastAction:'accept'},uploaded]},false);
+    assert.equal(good.code,200);
     assert.deepEqual(errors,[]);
   }
   await page.close();
