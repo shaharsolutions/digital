@@ -591,7 +591,7 @@
         }
         field.append(dates);
       } else field.append(control);
-      if (help || type === 'date') {
+      if ((help && name !== 'ownerId') || type === 'date') {
         const details = node('p', help || 'יום, חודש ושנה. לדוגמה 02/01/2027.', 'help');
         details.id = name + '-help';
         control.setAttribute('aria-describedby', details.id);
