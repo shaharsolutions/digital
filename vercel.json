@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    {"source": "/control", "destination": "/control/index.html"},
+    {"source": "/control/", "destination": "/control/index.html"},
+    {"source": "/control/healthz", "destination": "https://server.shaharsolutions.com/control/healthz"},
+    {"source": "/control/api/:path*", "destination": "https://server.shaharsolutions.com/control/api/:path*"},
     {"source": "/razboilers", "destination": "https://server.shaharsolutions.com/razboilers"},
     {"source": "/razboilers/", "destination": "https://server.shaharsolutions.com/razboilers/"},
     {"source": "/razboilers/:path*", "destination": "https://server.shaharsolutions.com/razboilers/:path*"},
@@ -222,6 +226,35 @@
     }
   ],
   "headers": [
+    {
+      "source": "/control/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"
+        }
+      ]
+    },
     {
       "source": "/zamirdogs/notice.html",
       "headers": [

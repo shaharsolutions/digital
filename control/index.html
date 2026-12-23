@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>ניהול אתרים | Shahar Solutions</title>
+  <link rel="icon" type="image/png" href="/control/media/brand.png">
+  <link rel="stylesheet" href="/control/styles.css">
+  <script src="/control/icons.js" defer></script>
+  <script src="/control/app.js" defer></script>
+</head>
+<body>
+  <a href="#main" class="skip">דילוג לתוכן</a>
+  <div id="loading" role="status"><span class="loader"></span>טוען את הממשק…</div>
+  <section id="signin" hidden>
+    <form id="login" class="card">
+      <div class="login-art"></div>
+      <div class="login-body">
+        <div class="brand"><img width="36" height="36" src="/control/media/brand.png" alt=""><strong dir="ltr">Shahar Solutions</strong></div>
+        <h1>כניסה לניהול אתרים</h1>
+        <div id="waiting" hidden role="status">
+          <p>שירות הניהול אינו זמין כרגע. אפשר להיכנס לאחר שהחיבור לשרת יושלם.</p>
+          <button type="button" class="btn primary" id="retry">בדיקת החיבור מחדש</button>
+        </div>
+        <div id="credentials" hidden>
+        <input name="username" value="admin" autocomplete="username" hidden>
+        <label for="password">סיסמת ניהול</label>
+        <div class="field-inline"><input type="password" id="password" dir="ltr" required autocomplete="current-password" maxlength="512"><button id="reveal" type="button" class="icon" aria-label="הצגת הסיסמה" data-icon="Eye"></button></div>
+        <p role="alert" class="error" id="login-error"></p>
+        <button class="btn primary" type="submit">כניסה</button></div>
+      </div>
+    </form>
+  </section>
+  <div id="shell" hidden>
+    <header>
+      <div class="wrap bar">
+        <a href="#sites" class="brand"><img width="36" height="36" src="/control/media/brand.png" alt=""><strong dir="ltr">Shahar Solutions</strong></a>
+        <nav aria-label="ניווט ראשי">
+          <a href="#sites" id="nav-sites"><span data-icon="LayoutGrid"></span>האתרים שלי</a>
+          <a href="#activity" id="nav-activity"><span data-icon="History"></span>יומן פעילות</a>
+        </nav>
+        <div class="user">
+          <button class="account" id="account" aria-label="תפריט חשבון" aria-expanded="false" aria-controls="user-menu">
+            <span class="avatar">שכ</span><span class="username">שחר כהן</span><span data-icon="ChevronDown"></span>
+          </button>
+          <div class="dropdown" id="user-menu" hidden></div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main" tabindex="-1">
+      <section class="hero">
+        <h1 id="heading">ניהול אתרים</h1>
+        <a class="domain" href="https://shaharsolutions.com/" target="_blank" rel="noopener noreferrer"><span data-icon="Globe"></span><span dir="ltr">shaharsolutions.com</span></a>
+      </section>
+      <div id="notice" class="notice" role="alert" hidden></div>
+      <section class="card" id="sites" aria-label="רשימת האתרים">
+        <div class="toolbar">
+          <div id="filters" class="filters" role="group" aria-label="סינון לפי מצב הגישה"></div>
+          <div class="actions">
+            <label class="search" for="search"><span data-icon="Search"></span><input type="search" id="search" placeholder="חיפוש אתר או כתובת" autocomplete="off" aria-label="חיפוש לפי שם או כתובת"><kbd>/</kbd></label>
+            <button id="new" class="btn primary"><span data-icon="Plus"></span>הוספת אתר</button>
+          </div>
+        </div>
+        <div class="table" role="table" aria-label="אתרים והרשאות גישה">
+          <div class="row head" role="row">
+            <div role="columnheader" id="name-head" aria-sort="none"><button type="button" id="sort">שם האתר <span data-icon="ArrowDownUp"></span></button></div>
+            <div role="columnheader">כתובת האתר</div><div role="columnheader">סטטוס</div>
+            <div role="columnheader" class="center">גישה</div><div role="columnheader" class="sr">פעולות</div>
+          </div>
+          <div id="rows" role="rowgroup"></div>
+        </div>
+        <div class="empty" id="empty" hidden></div>
+        <div class="foot"><span id="count" aria-live="polite"></span><div id="pager"></div><button id="refresh" class="textbtn"><span data-icon="RefreshCw"></span>רענון</button></div>
+      </section>
+      <section class="card" id="activity" aria-label="יומן פעילות" hidden>
+        <div class="log-head"><h2>פעולות אחרונות</h2><button id="refresh-log" class="textbtn"><span data-icon="RefreshCw"></span>רענון</button></div>
+        <div id="events"></div>
+      </section>
+    </main>
+  </div>
+  <div id="menu" class="dropdown" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>יש להפעיל JavaScript כדי להשתמש בממשק הניהול.</noscript>
+</body>
+</html>
