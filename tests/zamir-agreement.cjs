@@ -30,16 +30,26 @@ async function check(browser, mobile) {
   await page.setViewport(mobile ? {width:390,height:844,isMobile:true,hasTouch:true} : {width:1350,height:900});
   const errors = [];
   page.on('pageerror', e=>{errors.push(e.message);console.log(e.message)});
-  let accepted, uploaded, edits=0, searches=0, changed, calls=0;
+  let accepted, uploaded, edits=0, searches=0, changed, calls=0, pdfRequested=false, filed=false;
+  const mode={fastIntake:mobile, signedUploadChars:90000, renderFromSnapshot:true};
   const handler = createZamirHandler({request: async (url, init) => {
     const {action,method,args} = JSON.parse(init.body);
     calls++;
     let data;
-    if(action==='page') data=config;
+    if(action==='page') data={...config,...mode};
     if(action==='guest-page') data={...config,publicForm:true,publicToken:'test',requestId:'guest'};
     if(method===save){
       const [record,files]=args;
-      if(record.id) {
+      if(record.fastAction==='pdf'){
+        assert.equal(record.requestId,accepted.requestId);
+        assert.equal(record.snapshot.signature.name,signer);
+        assert.equal(record.snapshot.signature.png,accepted.signature.png);
+        assert.equal(signingError(record.snapshot.signature),null);
+        pdfRequested=true;
+      } else if(record.fastAction==='file'){
+        assert.ok(pdfRequested);
+        filed=true;
+      } else if(record.id) {
         edits++;
         assert.equal(record.revision, 'revision-1');
         assert.equal(record.signature, undefined);
@@ -49,7 +59,8 @@ async function check(browser, mobile) {
         accepted=record;
         uploaded=files;
       }
-      data={ok:true,id:'test-1',timestamp:'23/12/2026'};
+      data={ok:true,id:'test-1',timestamp:'23/12/2026',
+        filingPending:record.fastAction==='accept',queued:record.fastAction==='accept'};
     }
     if(method==='getZamirStaffRecord') data={
       id:'test-1',revision:'revision-1',timestamp:'23/12/2026',values:accepted,
@@ -181,6 +192,11 @@ async function check(browser, mobile) {
     assert.equal(accepted.signature.name,signer);
     assert.equal(signingError(accepted.signature),null);
     assert.ok(uploaded.vaccine[0].encoded && uploaded.dog[0].encoded);
+    if(mobile){
+      assert.equal(accepted.fastAction,'accept');
+      await page.waitForFunction(()=>document.querySelector('#filing-status').textContent.includes('התיוק הושלם'),{timeout:5500});
+      assert.ok(pdfRequested && filed);
+    }
     await click('#open-saved');
     await opened('#record-screen');
     assert.ok((await text('#record-values')).includes(signer));
@@ -207,6 +223,20 @@ async function check(browser, mobile) {
     assert.equal(invalidPdf.data.field,'signature');
     const good=await run('POST',{method:save,publicToken:'test',args:[{...accepted,fastAction:'accept'},uploaded]},false);
     assert.equal(good.code,200);
+    if(mobile){
+      const guest=await browser.newPage();
+      await guest.setViewport({width:360,height:800,hasTouch:true,isMobile:true});
+      await guest.setRequestInterception(true);
+      guest.on('request',async req=>{
+        if(req.url()!==site+'/zamirdogs'||req.method()!=='GET')return req.abort();
+        const response=await run('GET',null,false);
+        return req.respond({status:200,contentType:'text/html; charset=utf-8',body:response.body});
+      });
+      await guest.goto(site+'/zamirdogs',{waitUntil:'domcontentloaded'});
+      assert.ok(await guest.$eval('#staff-nav',el=>el.hidden));
+      assert.ok(await guest.$eval('#edit-declaration',el=>el.hidden));
+      await guest.close();
+    }
     assert.deepEqual(errors,[]);
   }
   await page.close();
