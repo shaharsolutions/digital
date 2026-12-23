@@ -628,6 +628,9 @@
         });
         byId('section-links').append(link);
       }
+      // Older relay versions place the ID upload before the additional contact.
+      const identity = fields.querySelector('[data-field="identity"]');
+      if (identity?.nextElementSibling) identity.parentElement.append(identity);
     }
 
     function privateDriveLink(url, label) {
