@@ -220,7 +220,7 @@ body.single #stage{padding-top:14px}.single .device:not(.active),.single .phone-
   .bezel:before,.bezel:after,.screen:after,.status{display:none}
   .scroll,.panel{touch-action:pan-y pinch-zoom}
   .hero-text{padding-top:min(68cqw,310px)}
-  #guest .heroart{top:0}
+  #guest .hero .heroart{top:0;width:100%;height:auto;aspect-ratio:1;border-radius:0}
   #toast{bottom:92px}
   .event-main{gap:13px}.art{width:62px;height:62px}
   .ring{width:125px;height:125px}.summary{gap:26px;padding-inline:19px}
@@ -455,6 +455,7 @@ const statusIcons={biz:'store',guest:'mail-open',parent:'users-round'};
 $('.top').innerHTML='<div class="brandblock"><button class="logo" dir="ltr" data-act="index" aria-label="מסך ראשי"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYSIgeDE9Ii43IiB5MT0iMCIgeDI9Ii4yNSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM5NjU1ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDMxZTIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KPHBhdGggZD0iTTQgNDAgMTIgMTYgMzIgMzYgOCA0NFEyLjMgNDYgNCA0MCIgZmlsbD0idXJsKCNhKSIvPgo8cGF0aCBkPSJNNyAzMS4ycTIgNi42IDkuNiAxMGw2LTJxLTktMy43LTEzLTE0eiIgZmlsbD0iI2ZmOTljNyIvPgo8ZWxsaXBzZSBjeD0iMjIuMSIgY3k9IjI1LjgiIHJ4PSIxNC40IiByeT0iNi40IiB0cmFuc2Zvcm09InJvdGF0ZSg0NSAyMi4xIDI1LjgpIiBmaWxsPSIjNDQxN2MyIiBzdHJva2U9IiM4NTUzZmYiIHN0cm9rZS13aWR0aD0iMi4yIi8+CjxnIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgo8cGF0aCBkPSJNMjIgMjRDMjMgMTMgMzMgMjEgMzEgOVEzMCAzIDM4IDMiIHN0cm9rZT0iI2ZjNWJhMCIvPgo8cGF0aCBkPSJNMjkuMyAyNlEzOCAxOSA0MyAyMyIgc3Ryb2tlPSIjZmNhOTFmIi8+CjxwYXRoIGQ9Ik0xNy40IDE2UTE4IDkgMTMgNSIgc3Ryb2tlPSIjNzk0MGZmIi8+CjwvZz4KPGNpcmNsZSBjeD0iMjMuNiIgY3k9IjUuNCIgcj0iMi43IiBmaWxsPSIjZmZiMjI5Ii8+PGNpcmNsZSBjeD0iNDAuMyIgY3k9IjMyLjMiIHI9IjIuOCIgZmlsbD0iI2ZmNjlhMCIvPgo8cGF0aCBkPSJNMzggMTFsNS0yIDIgNS01IDJ6IiBmaWxsPSIjN2M0OGZiIi8+Cjwvc3ZnPgo=">P<span>O</span>P</button><span class="demo-label">הדמיה</span></div><nav class="navigator" aria-label="תצוגות מחוברות">'+rolesMenu.map(([key,label,s])=>btn('mode:'+key,label,s,'tab tab-'+key)).join('')+'</nav><div id="tools">'+btn('gallery','<span>גלריה</span>','image','gallery-launch')+ib('help','circle-question-mark','איך זה עובד?')+ib('reset','rotate-ccw','איפוס ההדמיה')+'</div>';
 $('#stage').innerHTML=roles.map(([id])=>`<section class="device" id="${id}" aria-label="${viewLabels[id]}">${btn('expand:'+id,viewLabels[id]+icon('expand',15),statusIcons[id],'phone-label')}<div class="bezel"><div class="screen">${statusbar}<div class="content"></div></div></div></section>`).join('');
 function layout(){
+ $('.gallery-launch').setAttribute('aria-label','גלריה');
  const alone=!multi,work=alone&&role==='biz';
  $('#fullstyle').media=work?'all':'not all';
  document.body.classList.toggle('single',alone);
