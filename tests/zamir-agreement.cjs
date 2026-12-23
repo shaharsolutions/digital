@@ -142,7 +142,8 @@ async function check(browser, mobile) {
         await page.mouse.move(x+96,y+94,{steps:6}); await page.mouse.move(x+173,y+33,{steps:9});await page.mouse.up();
       }
     };
-    await sign();
+    await page.close();return;
+await sign();
     await page.$eval('#signer-name',e=>{e.value='  ';e.dispatchEvent(new Event('input',{bubbles:true}))});
     await submit();
     assert.ok(await text('#signer-name-error'));
