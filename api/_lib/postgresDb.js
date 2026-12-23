@@ -11,11 +11,11 @@ const VALID_TABLES = new Set([
 ]);
 
 function getConnectionString() {
-  return (
-    process.env.POSTGRES_URL ||
-    process.env.DATABASE_URL ||
-    'postgres://storyline_app:58ae13764d4e5423919b4fcce131aafbda34ce1499f9c1f9@65.109.2.40:5433/storyline_saas'
-  );
+  const connectionString = process.env.POSTGRES_URL || process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error('Storyline database connection is not configured.');
+  }
+  return connectionString;
 }
 
 function getPool() {
