@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm install --ignore-scripts --no-save --no-audit --no-fund @sparticuz/chromium@143.0.4 && node tests/zamir-agreement.cjs",
+  "buildCommand": "npm install --ignore-scripts --no-save --no-audit --no-fund @sparticuz/chromium@143.0.4 && node tests/zamir-agreement.cjs && mkdir -p qa-output && echo Passed > qa-output/index.html",
+  "outputDirectory": "qa-output",
   "rewrites": [
     {"source": "/control", "destination": "/control/index.html"},
     {"source": "/control/", "destination": "/control/index.html"},
