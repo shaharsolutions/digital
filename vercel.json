@@ -70,18 +70,6 @@
       "destination": "https://server.shaharsolutions.com/shutaf/:path*"
     },
     {
-      "source": "/baderech",
-      "destination": "https://server.shaharsolutions.com/baderech/"
-    },
-    {
-      "source": "/baderech/",
-      "destination": "https://server.shaharsolutions.com/baderech/"
-    },
-    {
-      "source": "/baderech/:path*",
-      "destination": "https://server.shaharsolutions.com/baderech/:path*"
-    },
-    {
       "source": "/roam-staging",
       "destination": "https://server.shaharsolutions.com/roam-staging/"
     },
