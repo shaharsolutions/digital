@@ -44,6 +44,7 @@
     .card h2 { font-size: clamp(1.25rem, 4vw, 1.5rem); }
     .card h2:focus { outline: 0; }
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; margin-block-start: 22px; }
+    .fields > [data-field="extraContact"] { grid-column-start: 1; }
     fieldset { border: 0; padding: 0; min-width: 0; margin: 0; }
     .wide { grid-column: 1 / -1; }
     label, legend { font-weight: 700; line-height: 1.4; }
@@ -506,7 +507,7 @@
       if (type === 'attachment') return fileField(title, name, required);
       const selection = type === 'choice' || type === 'checkbox';
       const single = type === 'checkbox' && choices.length === 1 && choices[0] === title;
-      const wide = type === 'paragraph' || type === 'email' || type === 'checkbox';
+      const wide = type === 'paragraph' || type === 'checkbox';
       const field = node(selection ? 'fieldset' : 'div', '', wide ? 'wide' : '');
       field.dataset.field = name;
       if (selection) {
