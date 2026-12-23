@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <base target="_top">
-  <title>קליטת אורחים | פנסיון משפחתי זמיר</title>
+  <title>הסכם קבלת אורחים | פנסיון משפחתי זמיר</title>
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
   <style>
     :root {
@@ -89,6 +89,9 @@
     .secondary:hover:not(:disabled) { background: var(--tint); }
     .status { margin: 10px 0 0; color: var(--danger); font-weight: 700; }
     .status:empty { display: none; }
+    #signing [aria-invalid="true"] { border-color: var(--danger); }
+    #signing .status { margin-top: 5px; font-size: .95rem; }
+    #signing :is(input, canvas) { scroll-margin-block: 75px; }
     .site-credit { margin: 20px auto 48px; padding-inline: 12px; color: var(--muted); font-size: .875rem; line-height: 1.5; text-align: center; }
     .site-credit a { color: var(--brand); text-underline-offset: .15em; }
     :focus-visible { outline: 3px solid #639777; outline-offset: 2px; }
@@ -141,7 +144,7 @@
         <form id="logout-form" action="/zamirdogs?session=out" method="post" hidden><button class="logout">יציאה</button></form>
         <a class="logout staff-login" id="staff-login" href="/zamirdogs?session=start" hidden>כניסת צוות</a>
       </div>
-      <h1>קליטת אורחים</h1>
+      <h1>הסכם קבלת אורחים</h1>
       <p id="intake-audience">לשימוש צוות הפנסיון</p>
     </header>
     <p class="trial" id="trial-message" hidden>סביבת בדיקה · השתמשו בפרטי דוגמה בלבד</p>
@@ -160,10 +163,10 @@
       <ul id="search-results" class="result-list"></ul>
     </section>
     <section id="intake-screen" class="screen" aria-labelledby="intake-heading">
-      <h2 id="intake-heading" tabindex="-1">טופס קליטה חדש</h2>
+      <h2 id="intake-heading" tabindex="-1">הסכם חדש</h2>
       <nav id="section-links" aria-label="חלקי הטופס"></nav>
       <form id="intake" novalidate autocomplete="off">
-        <fieldset id="staff-fields" aria-label="פרטי הקליטה"></fieldset>
+        <fieldset id="staff-fields" aria-label="פרטי ההסכם"></fieldset>
         <fieldset id="signing" class="card" hidden disabled aria-labelledby="signing-heading">
           <h2 id="signing-heading">אישור וחתימה</h2>
           <div class="declaration-heading">
@@ -173,14 +176,20 @@
           <p class="terms" id="signing-terms" aria-labelledby="terms-title"></p>
           <p id="declaration-feedback" class="help" role="status" hidden></p>
           <div class="fields">
-            <div class="wide"><label for="signer-name">שם מלא של החותם</label>
-              <input class="control" id="signer-name" required minlength="2" maxlength="240" dir="auto"></div>
+            <div class="wide"><label for="signer-name">שם מלא של החותם<span class="required" aria-hidden="true">*</span></label>
+              <input class="control" id="signer-name" required maxlength="240" dir="auto" aria-describedby="signer-name-error">
+              <p class="status" id="signer-name-error" role="alert"></p>
+            </div>
             <div class="wide">
-              <strong id="signature-label">חתימה על המסך</strong>
-              <canvas id="signature-pad" width="720" height="220" tabindex="0" aria-labelledby="signature-label"></canvas>
+              <strong id="signature-label">חתימה על המסך<span class="required" aria-hidden="true">*</span><span class="help"> (חובה)</span></strong>
+              <canvas id="signature-pad" width="720" height="220" tabindex="0" aria-labelledby="signature-label" aria-describedby="signature-pad-error"></canvas>
+              <p class="status" id="signature-pad-error" role="alert"></p>
               <div class="actions"><button type="button" class="secondary" id="clear-signature">ניקוי חתימה</button></div>
             </div>
-            <label class="choice wide"><input type="checkbox" id="accept-terms" required><span id="signing-acceptance"></span></label>
+            <div class="wide">
+              <label class="choice"><input type="checkbox" id="accept-terms" required aria-describedby="accept-terms-error"><span id="signing-acceptance"></span></label>
+              <p class="status" id="accept-terms-error" role="alert"></p>
+            </div>
           </div>
         </fieldset>
         <p id="staff-status" role="status"></p>
@@ -202,7 +211,7 @@
       </div>
     </section>
     <section id="record-screen" class="card screen" hidden aria-labelledby="record-heading">
-      <h2 id="record-heading" tabindex="-1">טופס קליטה שמור</h2>
+      <h2 id="record-heading" tabindex="-1">הסכם קבלת אורחים שמור</h2>
       <p id="record-timestamps"></p>
       <p id="review" class="help" hidden>הטופס נשמר וממתין לבדיקת השיוך במאגר.</p>
       <p id="record-filing" class="help" hidden>הטופס נשמר וה־PDF עדיין בהכנה.</p>
@@ -262,6 +271,42 @@
     let savedId;
     let busy = false;
 
+    const signerName = byId('signer-name');
+    const acceptance = byId('accept-terms');
+    const nameError = 'יש להזין שם פרטי ושם משפחה של החותם.';
+    const padError = 'יש לחתום על המסך. לחיצה בודדת אינה מספיקה.';
+
+    function fieldError(control, message) {
+      byId(control.id + '-error').textContent = message;
+      control.setAttribute('aria-invalid', String(Boolean(message)));
+      if (control !== signaturePad) control.setCustomValidity(message);
+    }
+
+    function fullName(value) {
+      return value.trim().split(/\s+/u).filter(part => /\p{L}/u.test(part)).length >= 2;
+    }
+
+    // Check the visible ink on white, even if the pointer left the canvas or it was cleared.
+    function hasVisibleInk() {
+      if (!hasSignature) return false;
+      const {width, height} = signaturePad;
+      const {data} = pen.getImageData(0, 0, width, height);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] * (765 - data[i] - data[i + 1] - data[i + 2]) > 255 * 120) count++;
+      }
+      return count >= 48 && count < width * height * 0.95;
+    }
+
+    function validateSigning() {
+      const nameValid = fullName(signerName.value);
+      const strokeValid = hasVisibleInk();
+      fieldError(signerName, nameValid ? '' : nameError);
+      fieldError(signaturePad, strokeValid ? '' : padError);
+      fieldError(acceptance, acceptance.checked ? '' : 'יש לאשר את תנאי ההסכם.');
+      return nameValid && strokeValid && acceptance.checked;
+    }
+
     function clearSignature() {
       signaturePoint = signaturePointer = undefined;
       hasSignature = false;
@@ -302,11 +347,21 @@
     });
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       signaturePad.addEventListener(event, e => {
-        if (e.pointerId === signaturePointer) signaturePoint = signaturePointer = undefined;
+        if (e.pointerId !== signaturePointer) return;
+        signaturePoint = signaturePointer = undefined;
+        if (signaturePad.getAttribute('aria-invalid') === 'true' && hasVisibleInk()) fieldError(signaturePad, '');
       });
     }
-    byId('clear-signature').onclick = clearSignature;
-    for (const id of ['signer-name', 'accept-terms']) byId(id).addEventListener('input', () => { dirty = true; });
+    byId('clear-signature').onclick = () => {
+      clearSignature();
+      dirty = true;
+      fieldError(signaturePad, padError);
+      signaturePad.focus({preventScroll: true});
+    };
+    for (const control of [signerName, acceptance]) control.addEventListener('input', () => {
+      dirty = true;
+      if (control === signerName ? fullName(control.value) : control.checked) fieldError(control, '');
+    });
 
     function showDeclaration(declaration) {
       const changed = config.signing?.version !== declaration.version;
@@ -620,7 +675,10 @@
         if (help) section.append(node('p', help, 'intro'));
         sectionFields = node('div', '', 'fields');
         section.append(sectionFields);
-        fields.append(section);
+        // Keep relay IDs, file pickers and field values intact in both create and edit mode.
+        const dogFirst = title === 'פרטי הכלב';
+        if (dogFirst) fields.prepend(section);
+        else fields.append(section);
         const link = node('a', title);
         link.href = '#' + section.id;
         link.addEventListener('click', event => {
@@ -629,7 +687,9 @@
           heading.tabIndex = -1;
           heading.focus({preventScroll: true});
         });
-        byId('section-links').append(link);
+        const links = byId('section-links');
+        if (dogFirst) links.prepend(link);
+        else links.append(link);
       }
       // Older relay versions place the ID upload before the additional contact.
       const identity = fields.querySelector('[data-field="identity"]');
@@ -934,6 +994,7 @@
 
     function resetIntake(record) {
       form.reset();
+      for (const control of [signerName, signaturePad, acceptance]) fieldError(control, '');
       selectedRecord = record;
       clearSignature();
       signing.hidden = signing.disabled = Boolean(record) || !config.signing;
@@ -941,7 +1002,7 @@
       requestId = config.requestId || (!record && config.reservedIds?.shift()) || crypto.randomUUID();
       dirty = false;
       byId('staff-status').textContent = byId('staff-error').textContent = '';
-      byId('intake-heading').textContent = record ? 'עריכת טופס קליטה' : 'טופס קליטה חדש';
+      byId('intake-heading').textContent = record ? 'עריכת הסכם קבלת אורחים' : 'הסכם חדש';
       byId('submit-intake').textContent = config.publicForm ? 'שליחת הטופס' : record ? 'שמירת שינויים' : 'שמירת הטופס';
       byId('cancel-edit').hidden = !record;
       for (const element of fields.querySelectorAll('input, textarea')) {
@@ -1043,7 +1104,7 @@
         const documents = [
           ...Object.entries(record.attachments).flatMap(([kind, entries]) => entries.map(entry => ({...entry,
             name: (kind === 'vaccine' ? 'חיסונים' : config.attachmentTypes[kind].title) + ' · ' + entry.name}))),
-          ...(record.agreementUrl ? [{name: 'הטופס המקורי ב־Drive', url: record.agreementUrl}] : []),
+          ...(record.agreementUrl ? [{name: 'ההסכם המקורי ב־Drive', url: record.agreementUrl}] : []),
         ];
         byId('record-files').replaceChildren(...documents.map(entry => {
           const item = node('li');
@@ -1119,11 +1180,22 @@
       const status = byId('staff-status');
       const error = byId('staff-error');
       error.textContent = '';
-      if (!selectedRecord && !form.reportValidity()) return;
-      if (!signing.hidden && (!hasSignature || byId('signer-name').value.trim().length < 2)) {
-        error.textContent = 'יש להזין שם מלא ולחתום על המסך.';
-        (byId('signer-name').value.trim().length < 2 ? byId('signer-name') : signaturePad).focus();
-        return;
+      if (!selectedRecord) {
+        if (signing.hidden) {
+          error.textContent = 'לא ניתן לטעון את ההצהרה לחתימה. יש לרענן את הדף.';
+          return;
+        }
+        const signed = validateSigning();
+        const invalid = fields.querySelector('input:invalid, textarea:invalid, select:invalid');
+        if (invalid) {
+          invalid.reportValidity();
+          return;
+        }
+        if (!signed) {
+          signing.querySelector('[aria-invalid="true"]').focus();
+          return;
+        }
+        if (!form.reportValidity()) return;
       }
       if (!attachments.get('vaccine').entries().length && (!selectedRecord || selectedRecord.vaccineRequired)) {
         error.textContent = 'יש לצרף לפחות מסמך חיסונים אחד.';
@@ -1212,7 +1284,14 @@
       }
       if (!result?.ok) {
         error.textContent = result?.error || 'השמירה לא הושלמה. נסו שוב.';
-        if (result?.signing) showDeclaration(result.signing);
+        if (result?.signing) {
+          showDeclaration(result.signing);
+          validateSigning();
+        } else if (!selectedRecord) {
+          if (result?.field === 'signer-name') fieldError(signerName, nameError);
+          if (result?.field === 'signature') fieldError(signaturePad, padError);
+          if (result?.field === 'accept-terms') fieldError(acceptance, 'יש לאשר את תנאי ההסכם.');
+        }
         if (!uploadingFailed && result?.field && attachments.has(result.field)) {
           for (const file of attachments.get(result.field).entries()) {
             if (file.file) file.reference = null;

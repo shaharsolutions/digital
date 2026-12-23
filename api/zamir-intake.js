@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const {signingError} = require('./_lib/zamir-signature');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 
@@ -116,13 +117,13 @@ function createZamirHandler({
         if (signedIn) {
           res.setHeader('Set-Cookie', [clearLogin, signedIn]);
           if (popup) {
-            const footer = '<a href="/zamirdogs">פתיחת טופס הקליטה</a><script>window.close()</script>';
-            return sendPage(200, page('החשבון אומת', 'טופס הקליטה זמין באתר פנסיון זמיר.', footer));
+            const footer = '<a href="/zamirdogs">פתיחת הסכם קבלת אורחים</a><script>window.close()</script>';
+            return sendPage(200, page('החשבון אומת', 'הסכם קבלת אורחים זמין באתר פנסיון זמיר.', footer));
           }
           return redirect(FORM_PATH);
         }
         return sendPage(401, page('הכניסה לצוות לא הושלמה', 'אישור הכניסה פג או שהחשבון אינו מורשה.',
-          '<a href="/zamirdogs?session=start">כניסה לצוות</a> <a href="/zamirdogs">חזרה לטופס הקליטה</a>'));
+          '<a href="/zamirdogs?session=start">כניסה לצוות</a> <a href="/zamirdogs">חזרה להסכם קבלת אורחים</a>'));
       }
       if (req.method === 'POST' && action === 'out') {
         res.setHeader('Set-Cookie', secureCookie(SESSION_COOKIE, '', 0));
@@ -154,6 +155,17 @@ function createZamirHandler({
       }
       const {method, args, publicToken} = input;
       if (!session && !publicToken) return res.status(401).json({error: 'יש לרענן את הדף כדי לפתוח את הטופס מחדש.'});
+      if (method === 'saveZamirStaffRecord') {
+        // Edits keep the original signature. Queue continuations use the already
+        // accepted request. A supplied PDF snapshot must also carry a valid signature.
+        const editing = session && !publicToken && typeof form?.id === 'string' && form.id.trim() &&
+          typeof form.revision === 'string' && form.revision.trim() && !form.fastAction;
+        const continuation = form?.fastAction === 'pdf' || form?.fastAction === 'file';
+        if (!editing && (!continuation || form.snapshot != null)) {
+          const failure = signingError(continuation ? form.snapshot.signature : form?.signature);
+          if (failure) return res.status(400).json(failure);
+        }
+      }
       const reply = publicToken ? await relay({action: 'guest-rpc', token: publicToken, method, args})
         : await relay({action: 'rpc', session, method, args});
       if (reply.status === 401) return res.status(401).json({error: 'הגישה פגה. יש לרענן את הדף ולנסות שוב.'});
