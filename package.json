@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@vercel/blob": "3.0.1",
     "@vercel/functions": "4.0.7",
     "pg": "^8.13.1",
     "puppeteer-core": "^24.36.1"
