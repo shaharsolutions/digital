@@ -89,10 +89,10 @@ async function check(browser, mobile) {
   const click=sel=>page.click(sel);
   const submit=()=>click('#submit-intake');
   const opened=sel=>page.waitForSelector(sel,{visible:true,timeout:5500});
-  await page.goto(site+'/zamirdogs');
+  await page.goto(site+'/zamirdogs',{waitUntil:'domcontentloaded'});
   for(const current of [false,true]){
     staff=current;
-    if(staff)await page.reload();
+    if(staff)await page.reload({waitUntil:'domcontentloaded'});
     assert.equal(await text('h1'),'הסכם קבלת אורחים');
     assert.equal(await text('#staff-fields section:first-child h2'),'פרטי הכלב');
     assert.equal(await text('#section-links a:first-child'),'פרטי הכלב');
@@ -213,9 +213,9 @@ async function check(browser, mobile) {
   console.log('PASS',mobile?'phone with touch':'desktop', 'title, order, access, server and canvas validation, save, reopen, edit, files, search, declaration');
 }
 (async()=>{
-  const runtime = (await import('@sparticuz/chromium')).default;
+  const runtime = !process.env.CHROME_BIN ? (await import('@sparticuz/chromium')).default : null;
   const browser=await chrome.launch(runtime
     ? {executablePath:await runtime.executablePath(),args:runtime.args.filter(arg=>arg!=='--single-process'),headless:'shell'}
     : {executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true});
-  try {const page=await browser.newPage();await page.setContent("<h1>QA</h1>");assert.equal(await page.$eval("h1",el=>el.textContent),"QA");await page.close()}finally {await browser.close()}
+  try {await check(browser,false);await check(browser,true)}finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
