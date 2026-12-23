@@ -213,6 +213,9 @@ async function check(browser, mobile) {
   console.log('PASS',mobile?'phone with touch':'desktop', 'title, order, access, server and canvas validation, save, reopen, edit, files, search, declaration');
 }
 (async()=>{
-  const browser=await chrome.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true});
+  const runtime = process.env.VERCEL ? (await import('@sparticuz/chromium')).default : null;
+  const browser=await chrome.launch(runtime
+    ? {executablePath:await runtime.executablePath(),args:runtime.args.filter(arg=>arg!=='--single-process'),headless:'shell'}
+    : {executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true});
   try {await check(browser,false);await check(browser,true)}finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

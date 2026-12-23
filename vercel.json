@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm install --ignore-scripts --no-save --no-audit --no-fund @sparticuz/chromium@143.0.4 && node tests/zamir-agreement.cjs",
   "rewrites": [
     {"source": "/control", "destination": "/control/index.html"},
     {"source": "/control/", "destination": "/control/index.html"},
