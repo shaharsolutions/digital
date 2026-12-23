@@ -506,7 +506,8 @@
       if (type === 'attachment') return fileField(title, name, required);
       const selection = type === 'choice' || type === 'checkbox';
       const single = type === 'checkbox' && choices.length === 1 && choices[0] === title;
-      const field = node(selection ? 'fieldset' : 'div', '', type === 'paragraph' || (selection && type === 'checkbox') ? 'wide' : '');
+      const wide = type === 'paragraph' || type === 'email' || type === 'checkbox';
+      const field = node(selection ? 'fieldset' : 'div', '', wide ? 'wide' : '');
       field.dataset.field = name;
       if (selection) {
         const options = node('div', '', 'choices');
@@ -603,6 +604,7 @@
     function renderStaff() {
       let sectionFields;
       for (const [index, item] of config.items.entries()) {
+        if (item[5] === 'question-16') continue; // Older relays still include the owner's second phone.
         if (item[0] !== 'header' && item[0] !== 'section') {
           sectionFields.append(makeField(item));
           continue;
