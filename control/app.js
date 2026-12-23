@@ -3,7 +3,22 @@
 const $ = id => document.getElementById(id);
 
 const HOST='shaharsolutions.com';
-const kinds={landing:'דף נחיתה',site:'אתר',app:'מערכת'};
+const kinds={landing:'דף נחיתה',site:'אתר',app:'מערכת',game:'משחק'};
+// SiteOps v1 only stores landing, site and app. Keep a game tag in the
+// server-side display name until the API advertises native game support.
+// URLs, aliases and access flags are never used to store type information.
+const gameTag='🎮\u202f';
+function readSite(site){
+ if(site.kind==='app' && site.name.startsWith(gameTag)){
+   return {...site,kind:'game',name:site.name.slice(gameTag.length)};
+ }
+ return site;
+}
+function writeSite(site){
+ if(site.kind!=='game' || data.kinds?.includes('game'))return site;
+ if([...site.name].length>88)throw Error('שם משחק יכול להכיל עד 88 תווים. יש לקצר את השם ולשמור שוב.');
+ return {...site,kind:'app',name:gameTag+site.name};
+}
 const actionText={created:'אתר נוסף לניהול',edited:'פרטי האתר עודכנו',enabled:'הגישה הופעלה',paused:'הגישה הושהתה',removed:'אתר הוסר מהניהול'};
 const states={all:'הכול',live:'פעילים',paused:'מושהים',waiting:'ממתינים לחיבור'};
 const labels={live:'פעיל',paused:'מושהה',waiting:'ממתין לחיבור'};
@@ -23,7 +38,7 @@ const path=s=>s.routes[0].path;
 const url=s=>'https://'+HOST+path(s);
 const href=url;
 const tile=(name,color)=>`<span class="tile ${color}">${icon(name)}</span>`;
-const brand=s=>tile(...(brands[path(s)]||({site:['Globe','green'],app:['Blocks','purple'],landing:['PanelTop','blue']})[s.kind]));
+const brand=s=>s.kind==='game'?tile('Gamepad2','steel'):tile(...(brands[path(s)]||({site:['Globe','green'],app:['Blocks','purple'],landing:['PanelTop','blue']})[s.kind]));
 const date=s=>new Date(s).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Jerusalem'});
 const nameBlock=(s,text)=>`<div class="name">${brand(s)}<div><strong dir="auto" title="${safe(s.name)}">${safe(s.name)}</strong><small>${safe(text)}</small></div></div>`;
 const button=(act,label,ico)=>`<button type="button" data-act="${act}">${icon(ico)}${label}</button>`;
@@ -67,7 +82,7 @@ async function refresh(announce=false){
  try{
    const update=await request('dashboard');
    if(rid!==lastRequest || !csrf)return;
-   data=update;$('shell').hidden=false;$('signin').hidden=true;$('loading').hidden=true;
+   data={...update,sites:update.sites.map(readSite)};$('shell').hidden=false;$('signin').hidden=true;$('loading').hidden=true;
    $('notice').hidden=update.verified;
    if(!update.verified)$('notice').textContent='החיבור ל־Vercel טרם אומת. יש לרענן את הרשימה לפני השהיית גישה.';
    render();if(announce)toast('הרשימה עודכנה');
@@ -176,7 +191,7 @@ function edit(s=null){
  s?'שמירת שינויים':'הוספת אתר',async()=>{
   const obj={name:$('siteName').value.trim(),kind:$('kind').value,paths:[$('sitePath').value,...$('aliases').value.split(/\n/).filter(r=>r.trim())].map(cleanRoute)};
   if(s)obj.version=s.version;
-  await request(s?'sites/'+s.id:'sites',obj,s?'PATCH':'POST');
+  await request(s?'sites/'+s.id:'sites',writeSite(obj),s?'PATCH':'POST');
   if(!s){$('search').value='';filter='all';sort=0;page=Math.ceil((data.sites.length+1)/size)}
   return s?'השינויים נשמרו':'האתר נוסף לרשימה';
  });
