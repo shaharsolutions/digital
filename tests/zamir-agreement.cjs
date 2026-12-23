@@ -242,10 +242,62 @@ async function check(browser, mobile) {
   await page.close();
   console.log('PASS',mobile?'phone with touch':'desktop', 'title, order, access, server and canvas validation, save, reopen, edit, files, search, declaration');
 }
+
+// Read the anonymous page only. Deliver a candidate page with the same public
+// field definitions in memory. Never send a filled form or retain a guest token.
+async function publicCheck(browser, published) {
+  const url = site+'/zamirdogs';
+  const resp = await fetch(url, {redirect:'error',signal:AbortSignal.timeout(30000)});
+  assert.ok(resp.ok);
+  let html = await resp.text();
+  if (!published) {
+    const configuration = html.match(/const config = (\{.*\});\s+const byId = /);
+    if (!configuration) throw Error('Unexpected public page format');
+    const publicFields = JSON.parse(configuration[1]);
+    if (publicFields.publicForm!==true) throw Error('Expected an anonymous form');
+    publicFields.publicToken='test';
+    publicFields.requestId='test';
+    const template = require('node:fs').readFileSync(require.resolve('../api/_lib/zamir-intake-template.html'),'utf8');
+    html = template.replace('/* FORM_CONFIGURATION */ null',()=>JSON.stringify(publicFields).replace(/</g,'\\u003c'));
+  }
+  for (const width of [1366,390,320]) {
+    const p=await browser.newPage();
+    await p.setViewport({width,height:840,hasTouch:width<500,isMobile:width<500});
+    let postAttempts=0;
+    await p.setRequestInterception(true);
+    p.on('request',req=>{
+      if(req.url()===url && req.method()==='GET' && req.isNavigationRequest())
+        return req.respond({status:200,contentType:'text/html; charset=utf-8',body:html});
+      if(req.method()==='POST')postAttempts++;
+      return req.abort();
+    });
+    await p.goto(url,{waitUntil:'domcontentloaded'});
+    const ok=await p.evaluate(()=>{
+      const q=s=>document.querySelector(s);
+      return document.title.startsWith('הסכם קבלת אורחים') &&
+        q('h1').textContent==='הסכם קבלת אורחים' &&
+        q('#staff-fields section h2').textContent==='פרטי הכלב' &&
+        q('#section-links a').textContent==='פרטי הכלב' &&
+        q('#staff-fields section:nth-child(2) h2').textContent==='פרטי הבעלים' &&
+        !!q('#staff-fields section:first-child #dog-upload') &&
+        !!q('#staff-fields section:nth-child(2) #identity-upload') &&
+        q('#staff-nav').hidden && q('#edit-declaration').hidden && !q('#staff-login').hidden &&
+        !q('#signing').hidden && q('#signer-name').required && q('#accept-terms').required &&
+        document.documentElement.scrollWidth<=innerWidth+1;
+    });
+    assert.ok(ok,'Guest layout and privileges at width '+width);
+    await p.click('#submit-intake');
+    assert.ok(await p.$eval('#signer-name-error',e=>e.textContent.includes('שם פרטי')));
+    assert.ok(await p.$eval('#signature-pad-error',e=>e.textContent.includes('לחתום')));
+    assert.equal(postAttempts,0);
+    await p.close();
+  }
+}
+
 (async()=>{
   const runtime = !process.env.CHROME_BIN ? (await import('@sparticuz/chromium')).default : null;
   const browser=await chrome.launch(runtime
     ? {executablePath:await runtime.executablePath(),args:runtime.args.filter(arg=>arg!=='--single-process'),headless:'shell'}
     : {executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true});
-  try {await check(browser,false);await check(browser,true)}finally {await browser.close()}
+  try {await check(browser,false);await check(browser,true);await publicCheck(browser,process.argv.includes("--published"))}finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
