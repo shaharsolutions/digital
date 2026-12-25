@@ -26,10 +26,6 @@
       "destination": "https://server.shaharsolutions.com/aniti"
     },
     {
-      "source": "/aniti/",
-      "destination": "https://server.shaharsolutions.com/aniti"
-    },
-    {
       "source": "/aniti/:path*",
       "destination": "https://server.shaharsolutions.com/aniti/:path*"
     },
@@ -200,6 +196,11 @@
     {
       "source": "/login",
       "destination": "/cheerscrm/login",
+      "permanent": true
+    },
+    {
+      "source": "/aniti/",
+      "destination": "/aniti",
       "permanent": true
     },
     {

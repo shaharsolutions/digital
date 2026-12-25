@@ -1,7 +1,17 @@
 User-agent: *
 Allow: /
+Disallow: /aniti/system
+Disallow: /aniti/system/
+Disallow: /aniti/admin
+Disallow: /aniti/admin/
+Disallow: /aniti/login
+Disallow: /aniti/register
+Disallow: /aniti/rules
+Disallow: /aniti/history
+Disallow: /aniti/api/
 
 Sitemap: https://shaharsolutions.com/sitemap.xml
+Sitemap: https://shaharsolutions.com/aniti/sitemap.xml
 Sitemap: https://shaharsolutions.com/shutaf/sitemap.xml
 Sitemap: https://shaharsolutions.com/shithead/sitemap.xml
 Sitemap: https://shaharsolutions.com/cheerscrm/sitemap.xml
