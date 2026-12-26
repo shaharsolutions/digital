@@ -18,7 +18,7 @@ type Source = 'live' | 'blob' | 'cache' | 'memory' | 'release';
 type Replica = 'blob' | 'cache' | 'release' | 'unconfirmed';
 type Result = { data: Snapshot; source: Source; replica: Replica };
 type Stored = {data: Snapshot; etag: string};
-const release: Snapshot = {"version":"3d9cdf4c2edff542ca75847f468ead137d7f7e0561f8e211223ed611e4362934","paused":["189a5a04fbc26bb5907d919a32573885a0e4b9f2ba01dd8e8274b3e492bcf269","57856664b771053b24e38850974515957329a5f8d6a77c9a8720586a03bd8a26"],"observed":1};
+const release: Snapshot = {"version":"28f272ad43fde49264dd61a1b47eb18f0e05088cc41895c9b28805308040e6a1","paused":["189a5a04fbc26bb5907d919a32573885a0e4b9f2ba01dd8e8274b3e492bcf269"],"observed":1};
 const hash = async (text: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
