@@ -77,9 +77,24 @@ const demos=[['Basic','1gYqtOXjWI0A0rsc1ruMYiV_D6-dzzoX'],['Plus','VVkQjUKPuapbX
   }
   await page.setViewportSize({width:1440,height:900})
   await page.locator('.journey-nav [data-anchor=route]').click()
-  await page.waitForTimeout(1100)
+  const checkTarget=async sel=>{
+    try {
+      await page.waitForFunction(q=>{
+       const el=document.querySelector(q)
+       const delta=el.getBoundingClientRect().top-parseFloat(getComputedStyle(el).scrollMarginTop)
+       return Math.abs(delta)<8
+      },sel,{timeout:5000})
+    }finally{
+      console.log(sel,'position',await page.evaluate(q=>{
+        const el=document.querySelector(q)
+        return {top:el.getBoundingClientRect().top,intended:parseFloat(getComputedStyle(el).scrollMarginTop),y:scrollY}
+      },sel))
+    }
+  }
+  await checkTarget('#route')
   await page.locator('.daystrip button').last().click()
-  await page.waitForTimeout(1200)
+  await checkTarget('#day-'+(days-1))
+  await page.locator('.daystrip button[aria-current=date]:last-child').waitFor()
   assert.equal(await page.locator('.daystrip button').last().getAttribute('aria-pressed'),'true')
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true)
   assert.deepEqual(errors,[])
