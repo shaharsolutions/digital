@@ -17,7 +17,7 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
 .logo{display:inline-flex;align-items:flex-start;font-size:34px;font-weight:900;font-style:italic;letter-spacing:-.068em;line-height:1.1;transform:rotate(-3deg);color:var(--ink)}
 .logo img{width:.77em;margin-left:.06em}
 .inverse{color:white}
-.act,.quiet,.journey button,.row-actions a,.navlist a{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:35px;min-height:41px;padding:8px 17px;line-height:1.3;font-size:.95rem;font-weight:620}
+.act,.quiet,.journey button:where(:not(.geo *)),.row-actions a,.navlist a{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:35px;min-height:41px;padding:8px 17px;line-height:1.3;font-size:.95rem;font-weight:620}
 .act,.journey .act{color:white;background:var(--red);box-shadow:0 5px 13px #a6331416}
 .act:hover,.journey .act:hover{background:#bb3518}
 .quiet{background:#fff;border:1px solid var(--line)}
@@ -100,10 +100,29 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
 .row-actions a,.marks button{padding:6px 10px;font-size:.88rem;min-height:36px;border:1px solid var(--line);border-radius:26px;white-space:nowrap}
 .row-actions a{color:white;background:var(--ink)}
 .atlas{isolation:isolate}
-.geo{height:min(60svh,450px);border-radius:25px;overflow:hidden;background:var(--shell);z-index:1}
+.mapbox-trip{position:relative;border-radius:25px;background:var(--shell);overflow:hidden}
+.mapbox-trip .geo{height:clamp(315px,60svh,470px);width:100%;border-radius:inherit;overflow:hidden}
+.mapbox-trip .geo[hidden]{display:none}
+.geo .maplibregl-ctrl-attrib{padding:2px 6px;font-size:11px;line-height:1.4;max-width:100%;background:#ffffffe8}
+.geo .maplibregl-ctrl-bottom-right{max-width:100%}
+.geo .maplibregl-popup-content{padding:12px 29px 12px 15px;border-radius:13px;font:650 16px/1.3 Heebo,Arial,sans-serif;color:var(--ink)}
+.geo .maplibregl-popup-content a{display:block;color:var(--aqua);text-decoration:underline;overflow-wrap:anywhere}
+.geo .maplibregl-ctrl-group button{width:37px;height:37px}
+.geo .maplibregl-popup-close-button{width:26px;height:30px;font-size:21px}
+.geo .routepin,.navlist a b{border-radius:50%;display:grid;place-items:center;color:white;background:var(--accent,#b43214);border:2px solid white;font:750 15px/1 Heebo,Arial,sans-serif;height:32px;width:32px;box-shadow:0 2px 8px #082a4154;transition:background .18s;flex:none}
+.geo .routepin:hover,.geo .routepin:focus-visible,.navlist a:hover b{background:var(--ink);z-index:2}
+.map-loading,.map-fallback{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--shell);color:var(--ink);font-size:1rem;font-weight:600;text-align:center}
+.map-loading{position:absolute;inset:0;z-index:5}
+.map-loading svg{color:var(--accent)}
+.map-fallback{padding:23px 14px;flex-direction:column}
+.map-fallback b{font-size:1.3rem}
+.map-fallback p{margin:0;font-size:.97rem;font-weight:450;max-width:40ch}
+.map-fallback>svg{width:min(100%,530px);height:auto;background:radial-gradient(#17436320 1px,transparent 1.4px) 0 0 / 18px 18px}
 .navlist{justify-content:center;margin-top:22px}
+.navlist a{max-width:100%;text-align:start}
+.navlist a b{width:22px;height:22px;font-size:12px;border:0;box-shadow:none}
+.navlist a bdi{overflow-wrap:anywhere}
 .navlist a:hover{background:white}
-.routepin{border-radius:50%;display:grid!important;place-items:center;color:white;background:#b43214;border:2px solid white;font:700 14px Heebo}
 .bites,.album{display:flex;gap:22px;overflow:auto;padding-bottom:22px;scroll-snap-type:x proximity}
 .bites article{min-width:min(85%,325px);padding:14px;scroll-snap-align:start}
 .bites img{width:100%;aspect-ratio:1.25;object-fit:cover;border-radius:14px;margin-bottom:14px}

@@ -52,7 +52,7 @@ jobs:
           node --input-type=module <<'TEST'
           import { chromium } from 'playwright-core'
           import assert from 'node:assert/strict'
-          const browser = await chromium.launch({channel:'chrome', headless:true})
+          const browser = await chromium.launch({channel:'chrome', headless:true, args:['--enable-unsafe-swiftshader']})
           const origin = 'https://shaharsolutions.com'
           const demos = [["Basic","1gYqtOXjWI0A0rsc1ruMYiV_D6-dzzoX"],["Plus","VVkQjUKPuapbX6tZPcdCMrM41GwpCMMv"],["Premium","JqtEu7iUX2WzOw-j2ywL998LVf-lDPZ5"]]
           try {
@@ -60,6 +60,13 @@ jobs:
               const page = await browser.newPage({viewport: {width, height: width===390?844:960}, hasTouch:width===390})
               const errors = []
               page.on('pageerror',e=>errors.push(e.name))
+              page.on('console',msg=>{if(msg.type()==='error')console.log('Browser:',msg.text().slice(0,160))})
+              const forbidden=[]
+              page.on('request',req=>{
+                const host=new URL(req.url()).hostname
+                if(host==='tile.openstreetmap.org')forbidden.push('legacy source')
+                if(host==='tiles.openfreemap.org'&&(req.headers().referer||'').includes('/triply/'))forbidden.push('private path')
+              })
               page.on('response',r=>{if(r.url()===origin+'/api/triply') console.log('Triply API', r.status())})
               const visit=async (path,selector)=>{
                 const response=await page.goto(origin+path,{waitUntil:'domcontentloaded'})
@@ -86,10 +93,30 @@ jobs:
                 await cover.evaluate(img=>img.decode())
                 assert.ok(await cover.evaluate(img=>img.naturalWidth>0))
                 await page.locator('#atlas').scrollIntoViewIfNeeded({timeout:5000})
-                await page.locator('.leaflet-container').first().waitFor({timeout:10000})
+                await page.locator('.mapbox-trip[data-state=ready] canvas.maplibregl-canvas').waitFor({timeout:25000})
+                const pins=page.locator('.geo button.routepin')
+                const count=await pins.count()
+                assert.ok(count>0)
+                assert.equal(count,await page.locator('#atlas .navlist b').count())
+                await pins.first().evaluate(pin=>pin.click())
+                const destination=await page.locator('.maplibregl-popup a').getAttribute('href',{timeout:3000})
+                assert.equal(destination,await page.locator('#atlas .navlist a:has(b)').first().getAttribute('href'))
+                console.log(width,plan,'vector features rendered, navigation verified, stops',count)
                 console.log(width,plan,'OK',site.days.length,'days')
               }
-              assert.equal(errors.length,0)
+              if(width===390){
+                await page.route('https://tiles.openfreemap.org/styles/**',route=>route.fulfill({status:403,headers:{'access-control-allow-origin':'*'},body:'Forbidden'}))
+                await visit('/triply/trip/'+demos[0][1],'.journey h1')
+                await page.locator('#atlas').scrollIntoViewIfNeeded()
+                await page.locator('.map-fallback svg[role=img]').waitFor({timeout:23000})
+                assert.ok(await page.locator('#atlas .navlist a').count()>0)
+                await page.unroute('https://tiles.openfreemap.org/styles/**')
+                await page.locator('.map-fallback button').click()
+                await page.locator('.mapbox-trip[data-state=ready] canvas').waitFor({timeout:25000})
+                console.log('Simulated HTTP 403: route sketch, navigation and successful retry verified')
+              }
+              assert.deepEqual(forbidden,[])
+              assert.deepEqual(errors,[])
               await page.close()
             }
           } finally {await browser.close()}
