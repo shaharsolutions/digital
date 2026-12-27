@@ -569,12 +569,12 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
 .editorial .station-caption,.editorial .stop-frame{display:none}
 @media(min-width:791px) and (min-height:531px){
  .editorial .stop-frame{display:block;animation:scenery .55s var(--ease) both}
- .showing-stop .day-frame:not(.stop-frame){visibility:hidden}
+ .showing-stop:has(.stop-frame) .day-frame:not(.stop-frame){visibility:hidden}
  .editorial .chapter-photo.showing-stop .polaroid,
  .editorial .chapter-photo.showing-stop .photo-loc{visibility:hidden;pointer-events:none}
  .editorial .chapter-photo.showing-stop .landscape:after{background:linear-gradient(0deg,#081725bc,transparent 40%)}
  .station-caption{position:absolute;bottom:6%;right:7%;left:7%;z-index:2;color:#fffaf1;pointer-events:none}
- .editorial .station-caption{display:grid;gap:9px}
+ .editorial .stop-frame ~ .station-caption{display:grid;gap:9px}
  .station-caption span{font:700 clamp(1.65rem,3.3vw,3.75rem)/1.14 Heebo,sans-serif;text-align:right;letter-spacing:-.035em;text-shadow:0 2px 14px #0005}
  .station-caption bdi{font:640 1.05rem/1.3 var(--serif);letter-spacing:.09em;color:var(--gold);justify-self:start;font-variant-numeric:lining-nums}
  .editorial:not(.quick) .journal .visit .snapshot{display:none}

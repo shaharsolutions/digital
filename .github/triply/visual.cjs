@@ -67,8 +67,12 @@ async function run(){
    await page.locator('#day-1 .visit').first().scrollIntoViewIfNeeded()
    if(width===390)await shot('stop')
    if(site.features.includes('compact')){
+      await page.locator('#day-1 .visit').first().evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top-innerHeight*.34))
+      await page.waitForFunction(()=>document.querySelector('#day-1 .visit').classList.contains('in-view'))
       await page.locator('.trip-mode').click()
       await page.locator('.journey.quick').waitFor()
+      await page.waitForTimeout(400)
+      assert.ok(await page.locator('#day-1 .visit').first().evaluate(el=>el.classList.contains('in-view')&&el.getBoundingClientRect().top>0&&el.getBoundingClientRect().top<innerHeight*.65))
       if(width===390)await shot('quick')
       await page.locator('.daystrip button').last().click()
       assert.equal(await page.locator('.journal').count(),site.days.length)

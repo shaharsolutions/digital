@@ -23,7 +23,7 @@ async function checkFlow(page,site,width,shot){
      await frame()
      capture()
      if(scrollY+innerHeight>=root.scrollHeight-1)break
-     window.scrollBy(0,124)
+     window.scrollBy(0,ids('.reel[data-moving]').some(el=>{const rect=el.getBoundingClientRect();return rect.top<innerHeight&&rect.bottom>0})?42:124)
    }
    const reached=document.querySelector('.souvenir').getBoundingClientRect().top<innerHeight
    const info={top,steps,cover: covers.size,current:visited.size,stops:stops.length,day:chapters.size,total:days.length,seen:photos.size,photos:pictures.length,reached,overflow:root.scrollWidth-innerWidth}
@@ -53,6 +53,7 @@ async function checkFlow(page,site,width,shot){
     await page.emulateMedia({reducedMotion:'no-preference'})
   }
   await page.evaluate(()=>window.scrollTo(0,0))
+  await page.waitForFunction(()=>window.scrollY===0&&document.querySelector('.slides [aria-pressed=true]')?.getAttribute('aria-label')==='תמונת פתיחה 1')
  }
 }
 module.exports=checkFlow
