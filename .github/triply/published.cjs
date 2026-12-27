@@ -28,6 +28,27 @@ const demos=[['Basic','1gYqtOXjWI0A0rsc1ruMYiV_D6-dzzoX'],['Plus','VVkQjUKPuapbX
   await page.locator('.photo-close').tap()
   await page.locator('.opening').waitFor()
   const days=await page.locator('.journal').count()
+  assert.equal(await page.locator('.day-intro').count(),days)
+  const checkOpening=async i=>{
+    const result=await page.locator('#day-'+i).evaluate(async (el)=>{
+      const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+      const title=el.querySelector('.day-headline')
+      const img=el.querySelector('.day-frame img')
+      scrollBy(0,el.getBoundingClientRect().top-.55*innerHeight)
+      await frame()
+      const initial=+getComputedStyle(title).opacity
+      el.scrollIntoView({behavior:'instant'})
+      await img.decode()
+      await frame()
+      const b=img.getBoundingClientRect(),h=title.getBoundingClientRect()
+      return {initial,final:+getComputedStyle(title).opacity,full:b.left<=1&&b.right>=innerWidth-1&&b.top<=1&&b.bottom>=innerHeight-1,
+        visible:h.top>80&&h.left>=-1&&h.right<=innerWidth+1&&h.bottom<innerHeight,
+        active:document.querySelector('.trip-top').hasAttribute('data-over-photo')}
+    })
+    assert.ok(result.initial>0&&result.initial<1&&result.final===1&&result.full&&result.visible&&result.active,JSON.stringify(result))
+  }
+  for(let i=0;i<days;i++)await checkOpening(i)
+  console.log(plan,'public chapters',days,'full photos and animated titles on mobile OK')
   const scrollRoute=async()=>{
     const route=await page.evaluate(async()=>{
       const stops=Array.from(document.querySelectorAll('.journal .visit'))
@@ -52,6 +73,7 @@ const demos=[['Basic','1gYqtOXjWI0A0rsc1ruMYiV_D6-dzzoX'],['Plus','VVkQjUKPuapbX
   if(await page.locator('.trip-mode').count()){
     await page.locator('.trip-mode').tap()
     await page.locator('.journey.quick').waitFor()
+    assert.equal(await page.locator('.day-intro').count(),0)
     assert.equal(await page.locator('.journal').count(),days)
     await scrollRoute()
     await page.locator('.trip-mode').tap()
@@ -97,6 +119,9 @@ const demos=[['Basic','1gYqtOXjWI0A0rsc1ruMYiV_D6-dzzoX'],['Plus','VVkQjUKPuapbX
   await page.locator('.daystrip button[aria-current=date]:last-child').waitFor()
   assert.equal(await page.locator('.daystrip button').last().getAttribute('aria-pressed'),'true')
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true)
+  await page.waitForFunction(()=>Math.abs(document.querySelector('.journal:last-of-type').getBoundingClientRect().top)<1.5)
+  await checkOpening(days-1)
+  console.log(plan,'desktop chapter, photo and title verified')
   assert.deepEqual(errors,[])
   console.log(plan,'live journal, photo decode, swipe and day navigation OK')
   await page.close()
