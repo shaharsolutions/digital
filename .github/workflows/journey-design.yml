@@ -1,0 +1,29 @@
+name: Zaznu journey previews
+on:
+  workflow_dispatch:
+  push:
+    branches: [design/zaznu-journal]
+permissions:
+  contents: read
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            api/_lib
+            triply
+            .github/triply
+      - name: Test all tiers against fictional journeys with outbound requests disabled
+        run: |
+          npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.1
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node .github/triply/visual.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trip-previews
+          path: previews/*.jpg
+          retention-days: 1
