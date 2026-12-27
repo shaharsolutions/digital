@@ -1,0 +1,61 @@
+name: Triply public journeys
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/triply-check.yml']
+permissions: {}
+jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install browser driver
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.55.1
+      - name: Check published demo journeys and admin login on desktop and mobile
+        run: |
+          node --input-type=module <<'TEST'
+          import { chromium } from 'playwright-core'
+          import assert from 'node:assert/strict'
+          const browser = await chromium.launch({channel:'chrome', headless:true})
+          const origin = 'https://shaharsolutions.com'
+          const demos = [["Basic","1gYqtOXjWI0A0rsc1ruMYiV_D6-dzzoX"],["Plus","VVkQjUKPuapbX6tZPcdCMrM41GwpCMMv"],["Premium","JqtEu7iUX2WzOw-j2ywL998LVf-lDPZ5"]]
+          try {
+            for (const width of [1440,390]) {
+              const page = await browser.newPage({viewport: {width, height: width===390?844:960}, hasTouch:width===390})
+              const errors = []
+              page.on('pageerror',e=>errors.push(e.name))
+              page.on('response',r=>{if(r.url()===origin+'/api/triply') console.log('Triply API', r.status())})
+              const visit=async (path,selector)=>{
+                const response=await page.goto(origin+path,{waitUntil:'domcontentloaded'})
+                assert.equal(response.status(),200)
+                assert.match(response.headers()['x-robots-tag']||'',/noindex/)
+                await page.locator(selector).first().waitFor({timeout:20000})
+                await page.evaluate(()=>document.fonts.ready)
+                const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)
+                console.log(width, 'overflow in px',overflow)
+                assert.ok(overflow<=2)
+              }
+              await visit('/triply/admin','.signin form input[name=password]')
+              console.log(width,'admin login OK')
+              for (const [plan,token] of demos) {
+                const view=page.waitForResponse(r=>r.url()===origin+'/api/triply'&&r.request().method()==='POST')
+                await visit('/triply/trip/'+token,'.journey h1')
+                const site=(await (await view).json()).site
+                assert.equal(site.plan,plan)
+                for(const field of ['client','email','phone','price','paid','notes','documents','call','contracts','tasks']) assert.ok(!(field in site))
+                assert.ok(site.days.length && site.days[0].items.length)
+                assert.equal(site.features.includes('budget'),plan!=='Basic')
+                assert.equal(site.features.includes('cinema'),plan==='Premium')
+                const cover=page.locator('.journey img').first()
+                await cover.evaluate(img=>img.decode())
+                assert.ok(await cover.evaluate(img=>img.naturalWidth>0))
+                await page.locator('#atlas').scrollIntoViewIfNeeded({timeout:5000})
+                await page.locator('.leaflet-container').first().waitFor({timeout:10000})
+                console.log(width,plan,'OK',site.days.length,'days')
+              }
+              assert.equal(errors.length,0)
+              await page.close()
+            }
+          } finally {await browser.close()}
+          TEST
