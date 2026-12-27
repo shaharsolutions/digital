@@ -29,9 +29,9 @@ async function run(){
    await page.locator('.journey h1').waitFor()
    await page.evaluate(()=>document.fonts.ready)
    const shot=async name=>{
-    await page.waitForTimeout(850)
+    await page.waitForTimeout(['opener0','opener2','turn','flow'].includes(name)?560:300)
     await page.screenshot({path:shots+site.plan+width+name+'.jpg',quality:84,animations:'disabled'})
-    if(site.plan==='Premium'&&['opener0','opener2','turn','flow'].includes(name)){
+    if(site.plan==='Premium'&&['opener0','opener2','turn'].includes(name)){
       const raw=await page.screenshot({type:'jpeg',quality:52,animations:'disabled'})
       const key=site.plan+width+'_'+name
       for (const line of raw.toString('base64').match(/.{1,4000}/g))console.log('FixtureImage'+key+'='+line)

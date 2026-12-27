@@ -40,6 +40,18 @@ module.exports=async function chapters(page,site,width,shot){
    const still=await inspect(2,-.55)
    assert.equal(still.opacity,1)
    await page.emulateMedia({reducedMotion:'no-preference'})
+   if(width===390){
+     for(const [w,h] of [[320,568],[844,390],[768,1024],[1024,768],[390,844]]){
+       await page.setViewportSize({width:w,height:h})
+       await page.waitForTimeout(190)
+       const view=await inspect(2)
+       const img=await page.locator('#day-0 .day-frame img').first().getAttribute('src')
+       const layout=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
+       console.log('Rotation',w,h,img,layout,JSON.stringify(view))
+       assert.ok(layout<=1&&view.opacity===1&&view.image)
+       assert.ok(img.endsWith(w>h?'/tram.webp':'/mobile.webp'))
+     }
+   }
  }
  for(const [index,v] of snapshots.entries()){
    assert.equal(v.active,index)

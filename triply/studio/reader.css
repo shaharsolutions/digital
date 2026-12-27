@@ -723,7 +723,10 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
 .editorial .daystrip[data-over-photo] [aria-pressed=true]{background:#fffaf0;color:#102f43;text-shadow:none}
 @media(min-width:791px) and (min-height:531px) and (prefers-reduced-motion:no-preference){
  .editorial .day-stage .stop-frame{display:block}
- .editorial .day-stage .chapter-photo:not(.showing-stop) .polaroid{visibility:visible}
+ .editorial [data-details] .day-stage .chapter-photo:not(.showing-stop) .polaroid{visibility:visible}
+ .editorial .with-intro .itinerary{margin-top:calc(var(--screen)*-.37)}
+ .editorial .with-intro .itinerary .daytext{opacity:clamp(0,var(--turn)*2.5 - 1.5,1)}
+ .day-stage .day-frame img[src$="/tram.webp"]{object-position:32% 50%}
 }
 @media(max-width:790px),(max-height:530px),(prefers-reduced-motion:reduce){
  .editorial .journal.with-intro .itinerary{transform:none;grid-column:1/-1;min-height:0}
@@ -731,6 +734,7 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
  .editorial .day-stage .chapter-photo .day-frame:not(.stop-frame){visibility:visible}
  .editorial .day-stage :is(.station-caption,.polaroid,.photo-loc){display:none}
  .day-stage .landscape:before{opacity:1}
+ .day-stage .day-frame img[src$="/pena.webp"]{object-position:54% 50%}
  .editorial .with-intro .itinerary .daytext{padding-block:44px}
  .day-intro{padding-inline:5.5vw}
  .day-intro .day-headline{font-size:clamp(2.85rem,min(14vw,10.25svh),6.2rem);max-width:100%;line-height:1.06}
