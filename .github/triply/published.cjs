@@ -26,6 +26,55 @@ const demos=[['Basic','1gYqtOXjWI0A0rsc1ruMYiV_D6-dzzoX'],['Plus','VVkQjUKPuapbX
   await page.waitForFunction(original=>document.querySelector('dialog[open] img')?.getAttribute('src')!==original,original)
   await img.evaluate(img=>img.decode())
   await page.locator('.photo-close').tap()
+  await page.locator('.opening').waitFor()
+  const days=await page.locator('.journal').count()
+  const scrollRoute=async()=>{
+    const route=await page.evaluate(async()=>{
+      const stops=Array.from(document.querySelectorAll('.journal .visit'))
+      const start=document.querySelector('.journal').getBoundingClientRect().top+scrollY-130
+      const current=new Set()
+      const activeDays=new Set()
+      for(let y=start;y<document.body.scrollHeight;y+=103){
+        scrollTo(0,y)
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+        const active=document.querySelector('.daystrip [aria-current=date]')
+        if(active)activeDays.add(active.textContent)
+        stops.forEach((node,i)=>{if(node.classList.contains('in-view'))current.add(i)})
+        if(document.querySelectorAll('.journal')[document.querySelectorAll('.journal').length-1].getBoundingClientRect().bottom<0)break
+      }
+      return {stops:stops.length,activated:current.size,activeDays:activeDays.size}
+    })
+    console.log(plan,'live vertical route',JSON.stringify(route))
+    assert.equal(route.stops,route.activated)
+    assert.equal(route.activeDays,days)
+  }
+  await scrollRoute()
+  if(await page.locator('.trip-mode').count()){
+    await page.locator('.trip-mode').tap()
+    await page.locator('.journey.quick').waitFor()
+    assert.equal(await page.locator('.journal').count(),days)
+    await scrollRoute()
+    await page.locator('.trip-mode').tap()
+    await page.locator('.opening').waitFor()
+  }
+  if(plan==='Premium'){
+    await page.locator('#atlas').evaluate(el=>el.scrollIntoView())
+    const map=page.locator('.mapbox-trip[data-state=ready] .geo canvas')
+    await map.waitFor({timeout:26000})
+    await map.evaluate(el=>el.scrollIntoView({block:'center'}))
+    const b=await map.boundingBox()
+    const startY=await page.evaluate(()=>scrollY)
+    const x=Math.round(b.x+b.width*.67)
+    const start=Math.round(b.y+b.height*.70)
+    for(const dy of [0,20,50,95,145,185,205]){
+      await cdp.send('Input.dispatchTouchEvent',{type:dy?'touchMove':'touchStart',touchPoints:[{x,y:start-dy}]})
+      await page.waitForTimeout(35)
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    await page.waitForFunction(y=>scrollY>y+80,startY)
+    console.log('One finger scroll past the map verified')
+    await page.waitForTimeout(600)
+  }
   await page.setViewportSize({width:1440,height:900})
   await page.locator('.journey-nav [data-anchor=route]').click()
   await page.waitForTimeout(1100)

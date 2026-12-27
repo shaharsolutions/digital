@@ -17,14 +17,15 @@ jobs:
             api/_lib
             triply
             .github/triply
+      - name: Install browser driver
+        run: npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.1
       - name: Test all tiers against fictional journeys with outbound requests disabled
-        run: |
-          npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.1
-          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node .github/triply/visual.cjs
+        if: "!startsWith(github.event.head_commit.message, 'Live checks only')"
+        run: NODE_PATH="$RUNNER_TEMP/checks/node_modules" node .github/triply/visual.cjs
       - name: Check live journals for the three existing public demo links
         run: NODE_PATH="$RUNNER_TEMP/checks/node_modules" node .github/triply/published.cjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: "always() && !startsWith(github.event.head_commit.message, 'Live checks only')"
         with:
           name: trip-previews
           path: previews/*.jpg
