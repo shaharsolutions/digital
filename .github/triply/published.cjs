@@ -14,7 +14,7 @@ const demos=[['Basic','1gYqtOXjWI0A0rsc1ruMYiV_D6-dzzoX'],['Plus','VVkQjUKPuapbX
   await page.locator('.editorial .splash .print-1').waitFor()
   await page.evaluate(()=>document.fonts.ready)
   assert.equal(await page.locator('.editorial .splash').evaluate(el=>getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().height>700&&document.documentElement.scrollWidth===innerWidth),true)
-  await page.locator('.editorial .splash img.backdrop').evaluate(img=>img.decode())
+  await page.locator('.editorial .splash img.backdrop').first().evaluate(img=>img.decode())
   await page.locator('.print-1').tap()
   const img=page.locator('dialog[open] img')
   await img.waitFor()

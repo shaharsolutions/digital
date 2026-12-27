@@ -337,7 +337,7 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
 .direct{height:75svh}
 .direct .flight-layer{height:100%;position:relative;top:0}
 .direct .touchdown{opacity:1}
-.editorial #route{width:100%;margin:0}
+.editorial #route{width:100%;margin:0;scroll-margin-top:calc(var(--top) - 1px)}
 .route-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .editorial .daystrip{height:var(--strip);width:100%;margin:0;display:flex;flex-wrap:nowrap;justify-content:safe center;overflow:auto;scrollbar-width:none;align-items:stretch;background:var(--paper);padding:6px 3vw;gap:8px;position:sticky;top:calc(var(--top) - 1px);z-index:15;border-bottom:1px solid var(--line)}
 .editorial .daystrip button{display:flex;flex:none;gap:7px;border-radius:24px;border:none;color:var(--ink);background:none;font-size:.98rem;min-height:42px;white-space:nowrap;font-weight:670;padding:4px 14px}
@@ -449,7 +449,7 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
  .hero-bottom{bottom:max(17px,3.5svh);gap:12px}
  .editorial .hero-bottom .start{bottom:48px;font-size:.88rem}
  .editorial .hero-bottom .location{max-width:35vw;font-size:.97rem;gap:5px}
- .editorial .location svg:last-child{display:none}
+ .editorial .location svg:last-child,.editorial .location span i{display:none}
  .slides{gap:3px}
  .editorial .slides>button{width:38px;min-height:38px}
  .editorial .slides>div button{width:18px}
@@ -512,4 +512,16 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
  .editorial .arc{stroke-dashoffset:0}
  .editorial .traveller{display:none}
  .editorial *,.editorial *::before,.editorial *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+@media(max-height:639px) and (max-width:790px){
+ .editorial .hero{min-height:max(550px,100svh);padding:84px 3vw 126px}
+ .personal-title{margin-top:19px}
+ .hero .stamp{top:75px;width:15vw}
+ .hero-bottom{bottom:10px}
+ .hero .ticks b{font-size:1.72rem}
+ .hero .ticks{margin-top:12px}
+ .hero .dedication,.hero .hero-date{margin-top:9px}
+ .hero-copy h1{font-size:min(18vw,11.2svh)}
+ .editorial .hero-bottom .start{bottom:41px}
 }

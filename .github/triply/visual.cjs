@@ -16,7 +16,7 @@ async function run(){
   await Promise.all([390,1440].map(async width=>{
    const page=await browser.newPage({viewport:{width,height:width===390?844:920},hasTouch:width===390,deviceScaleFactor:1})
    page.setDefaultTimeout(5500)
-   page.on('pageerror',e=>errors.push(e.message))
+   page.on('pageerror',e=>{console.log('Page error',e.message);errors.push(e.message)})
    await page.route('**/*',r=>{
     const u=new URL(r.request().url())
     if(u.origin!==base)return r.abort()
