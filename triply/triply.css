@@ -118,6 +118,42 @@ h1 em svg{position:absolute;right:.02em;top:97%;width:99%;overflow:visible;strok
 .banner p,.contact p{color:#ffffffeb}
 .banner .kicker svg,.contact .kicker svg{color:#ffbc77}
 .banner .btn{margin-top:29px}
+.pricing.section{text-align:center;padding-bottom:0}
+.pricing .kicker{justify-content:center}
+.pricing h2{margin:12px 0}
+.pricing-note{font-size:1.16rem;color:var(--sub);text-wrap:balance}
+.pricing-note span{margin-inline:7px;color:var(--red);font-weight:850}
+.fares{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.9vw,29px);margin:58px auto 0;text-align:start;max-width:1180px}
+.fare{--pad:clamp(21px,2.25vw,34px);--detail:var(--sub);--tick:#177369;--stitch:#17374a33;isolation:isolate;display:flex;flex-direction:column;position:relative;background:#fff;border-radius:27px;padding:var(--pad);box-shadow:0 7px 23px #142b3710,inset 0 0 0 1px var(--line)}
+.fare.best{--detail:#e2ebee;--tick:#ffbc79;--stitch:#ffffff54;background:var(--ink);color:#fff;box-shadow:0 15px 36px #1231462b;transform:translateY(-12px)}
+.recommended{display:flex;align-items:center;gap:7px;color:#fff;background:#cc3b1a;position:absolute;top:0;right:50%;transform:translate(50%,-50%);border-radius:26px;white-space:nowrap;font-size:.97rem;font-weight:720;padding:7px 20px}
+.recommended svg{fill:currentColor}
+.fare-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fare h3{font-size:clamp(1.5rem,2.03vw,1.88rem);font-weight:830;letter-spacing:-.042em;line-height:1.2}
+.fare-symbol{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;color:#12665f;background:#dcf1ed}
+.fare.best .fare-symbol{color:#ffbd80;background:#ffffff13}
+.fare:last-child .fare-symbol{color:#88530d;background:#ffedc7}
+.fare-intro{font-size:1.05rem;line-height:1.52;color:var(--detail);margin:13px 0 22px;min-height:3.04em;text-wrap:pretty}
+.amounts{display:flex;align-items:flex-start;gap:clamp(18px,2vw,32px);color:var(--detail);font-size:.9rem;font-weight:500}
+.amounts div{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.amounts strong{font-size:clamp(2.5rem,3.6vw,3.25rem);line-height:1.1;letter-spacing:-.045em;color:var(--ink);font-weight:820;white-space:nowrap}
+.best .amounts strong{color:#fff}
+.amounts del{font-size:1.46rem;line-height:1.35;text-decoration-thickness:2px;margin-top:7px;white-space:nowrap;opacity:.9}
+.fare-days{display:flex;align-items:center;gap:8px;font-weight:650;margin-top:12px}
+.fare-days svg{color:var(--tick)}
+.perforation{position:relative;border-top:2px dashed var(--stitch);margin:23px calc(-1 * var(--pad) + 10px) 20px}
+.perforation:before,.perforation:after{content:"";position:absolute;top:-11px;width:10px;height:20px;background:var(--paper)}
+.perforation:before{right:-10px;border-radius:12px 0 0 12px}
+.perforation:after{left:-10px;border-radius:0 12px 12px 0}
+.fare h4{font-size:1.04rem;margin:0 0 13px}
+.fare ul{display:grid;gap:10px;list-style:none;padding:0 0 28px}
+.fare li{display:flex;line-height:1.43;gap:9px;align-items:flex-start}
+.fare li svg{margin-top:2px;color:var(--tick)}
+.fare .btn{margin-top:auto;padding-inline:14px;min-height:52px;font-size:1.05rem}
+.fare.best .btn{background:#da3e19;box-shadow:none}
+.fare.best .btn:hover{background:#c53717}
+.fare-field{grid-column:1/-1}
+.answers a{font-weight:630;text-decoration:underline;text-underline-offset:.2em;color:var(--ink)}
 .faq,.contact{display:grid;grid-template-columns:40% 54%;justify-content:space-between}
 .answers{border-top:1px solid var(--line)}
 details{border-bottom:1px solid var(--line)}
@@ -170,7 +206,7 @@ nav a:hover,footer .wrap>div>*:hover,summary:hover,.up:hover{color:var(--rust)}
 .steps{gap:5%}
 }
 @media(max-width:960px){
-nav{gap:22px;font-size:.95rem}
+nav{gap:clamp(10px,1.6vw,16px);font-size:.9rem;white-space:nowrap}
 .logo{font-size:2.25rem}
 .topbar .btn{padding-inline:18px}
 .copy p{font-size:17px;max-width:95%}
@@ -184,6 +220,19 @@ h1{font-size:6.35vw}
 .steps p,.banner p,.contact p{font-size:1.07rem}
 .faq,.contact{grid-template-columns:36% 59%}
 .faq h2{font-size:38px}
+}
+@media(min-width:791px) and (max-width:1100px){
+.pricing.wrap{width:94%}
+.fare{--pad:clamp(15px,1.9vw,21px);padding-top:28px}
+.fare h3{font-size:clamp(1.3rem,2.5vw,1.54rem)}
+.fare-symbol{width:36px;height:36px}
+.fare-symbol svg{width:21px}
+.fare-intro{min-height:4.56em;font-size:1rem;margin-bottom:16px}
+.fare li,.fare h4{font-size:.94rem}
+.fare li{gap:6px}
+.amounts{gap:15px}
+.amounts strong{font-size:clamp(2rem,4vw,2.5rem)}
+.amounts del{font-size:1.24rem;margin-top:4px}
 }
 @media(max-width:790px){
 .wrap{width:89%}
@@ -222,6 +271,19 @@ h1{font-size:clamp(46px,11.7vw,73px);margin:.35em 0 .48em;letter-spacing:-.055em
 .features svg{width:27px}
 .features p{max-width:unset;text-wrap:balance}
 .section{padding-block:73px}
+.pricing.section{padding-bottom:0}
+.pricing-note{font-size:1.03rem}
+.pricing-note span{display:block;height:0;overflow:hidden}
+.fares{grid-template-columns:1fr;gap:24px;margin-top:44px;max-width:460px}
+.fare{--pad:clamp(19px,6vw,30px)}
+.fare.best{order:-1;transform:none;padding-top:33px}
+.fare-intro{min-height:0;margin-block:10px 16px;font-size:1rem}
+.fare h3{font-size:1.55rem}
+.fare-symbol{width:40px;height:40px}
+.fare-symbol svg{width:22px}
+.amounts strong{font-size:2.7rem}
+.fare ul{gap:9px;padding-bottom:23px}
+.perforation{margin-block:20px 17px}
 .steps{display:flex;flex-direction:column;gap:38px;margin:41px auto 0;width:min(98%,420px)}
 .steps article{display:grid;grid-template-columns:59px 1fr;gap:0 23px;text-align:right}
 .number{grid-row:span 2;width:58px;height:58px;margin:10px 0 0}

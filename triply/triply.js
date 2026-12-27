@@ -51,12 +51,21 @@ dialog.addEventListener('click',e=>{
   if(e.target===dialog&&e.clientX!==0&&!dialog.matches(':hover'))dialog.close()
 })
 const form=one('.contact form')
+const selectedPackage=form.elements.namedItem('package')
+document.querySelectorAll('[data-package]').forEach(link=>{
+  link.addEventListener('click',()=>{
+    selectedPackage.value=link.dataset.package
+  })
+})
 form.addEventListener('submit',e=>{
   e.preventDefault()
   const destination=form.elements.destination.value.trim()
   const duration=form.elements.duration.value
   const durationText=duration==='עוד לא החלטנו'?'עוד לא החלטנו לכמה זמן.':'משך הטיול המתוכנן הוא '+duration+'.'
-  const message='היי, ראיתי את Triply ואשמח להצעה לאתר אישי לטיול שלנו.\nהיעד שלנו הוא '+destination+'.\n'+durationText
+  const inquiry=selectedPackage.value
+    ? 'היי, ראיתי את חבילת Triply '+selectedPackage.value+' ואשמח לשמוע עליה ועל מחיר ההשקה.'
+    : 'היי, ראיתי את Triply ואשמח לעזרה בבחירת חבילה לטיול שלנו.'
+  const message=inquiry+'\nהיעד שלנו הוא '+destination+'.\n'+durationText
   window.open(form.action+'?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')
 })
 if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
