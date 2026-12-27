@@ -1,14 +1,14 @@
 <!doctype html>
 <html dir="rtl" lang="he">
   <head>
-    <base href="/triply/demo/" />
+    <base href="/zaznu/demo/" />
     <meta charset="UTF-8" />
     <meta name="robots" content="noindex, nofollow" />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>פורטוגל בשישה ימים | טיול לדוגמה מבית Triply</title>
+    <title>פורטוגל בשישה ימים | טיול לדוגמה מבית זזנו</title>
     <meta
       name="description"
       content="שישה ימים, חמישה לילות ויומן מסע אחד. מסלול אינטראקטיבי לדוגמה בליסבון, סינטרה וקשקאיש."
@@ -26,12 +26,20 @@
       onload="this.media='all'"
     />
     <style>
-      header .triply-brand small { color: inherit; font-weight: 600; }
-      .experience .triply-brand { text-shadow: 0 1px 5px #101f2a; }
-      .scrolled .triply-brand, .compact .triply-brand { text-shadow: none; }
+      header .zaznu-brand small { color: inherit; font-weight: 600; }
+      .experience .zaznu-brand { text-shadow: 0 1px 5px #101f2a; }
+      .scrolled .zaznu-brand, .compact .zaznu-brand { text-shadow: none; }
     </style>
-    <script type="module" crossorigin src="./assets/index-DoWXb0qV.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/style-BVJPVMWl.css">
+    <script>
+      // Keep a visitor's saved demo itinerary when opening the renamed site.
+      try {
+        const previous = localStorage.getItem('triply-demo-pt-v1');
+        if (previous && localStorage.getItem('zaznu-demo-pt-v1') === null)
+          localStorage.setItem('zaznu-demo-pt-v1', previous);
+      } catch {}
+    </script>
+    <script type="module" crossorigin src="./assets/index-C_QEOHhl.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/style-DulPGWqx.css">
   </head>
   <body>
     <div id="root"></div>

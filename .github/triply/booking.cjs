@@ -17,14 +17,14 @@ async function run(){
  const browser=await chromium.launch({channel:'chrome',headless:true})
  const origin='https://shaharsolutions.com'
  const config=require(path.join(root,'vercel.json'))
- const policy=config.headers.find(item=>item.source==='/triply/admin').headers
+ const policy=config.headers.find(item=>item.source==='/zaznu/admin').headers
  const headers=Object.fromEntries(policy.map(({key,value})=>[key,value]))
  const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml'}
  const errors=[]
  const emulate=async route=>{
    const request=route.request(),url=new URL(request.url())
    if(url.origin!==origin)return route.abort()
-   let file=url.pathname
+   let file=url.pathname.replace(/^\/zaznu(?=\/|$)/, '/triply')
    if(file==='/api/triply'){
       const req={method:request.method(),headers:await request.allHeaders(),body:request.postDataJSON()||{},query:Object.fromEntries(url.searchParams)}
       const reply={status:200,headers:{}}
@@ -57,7 +57,7 @@ async function run(){
  const check=s=>{stage=s;console.log(s)}
  try{
    check('Activate ephemeral owner')
-   await admin.goto(origin+'/triply/admin')
+   await admin.goto(origin+'/zaznu/admin')
    await admin.locator('input[type=file]').setInputFiles({name:'Triply-Setup.txt',mimeType:'text/plain',buffer:Buffer.from(code)})
    await admin.waitForFunction(()=>document.querySelector('[name=code]')?.value.length>0)
    const pwd=crypto.randomBytes(24).toString('hex')
@@ -102,7 +102,7 @@ async function run(){
    check('Publish and verify QR / WhatsApp URL')
    await click('פרסום האתר')
    const href=await field('כתובת הטיול').inputValue()
-   assert.ok(href.startsWith(origin+'/triply/trip/')&&href.split('/').at(-1).length===32)
+   assert.ok(href.startsWith(origin+'/zaznu/trip/')&&href.split('/').at(-1).length===32)
    assert.ok((await admin.locator('dialog .qr').getAttribute('href')).startsWith('data:image/svg+xml'))
    const wa=new URL(await admin.locator('a[href^="https://wa.me/"]').getAttribute('href'))
    assert.ok(wa.searchParams.get('text').includes(href))
@@ -147,7 +147,7 @@ async function run(){
    await admin.getByText(/נוסע בדיקה/).filter({visible:true}).first().waitFor()
    await fits(admin)
    assert.deepEqual(errors,[])
-   console.log('Triply isolated E2E passed')
+   console.log('Zaznu isolated E2E passed')
  }catch(e){
    console.error(stage, e.name, String(e.message).split('\n').slice(0,5).join('\n').replace(/[a-f0-9]{40,}/ig,'[omitted]'))
    console.error(errors,await admin.locator('[role=alert]').allTextContents())

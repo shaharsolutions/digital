@@ -20,7 +20,7 @@ const showDay=n=>{
     day.setAttribute('aria-pressed',String(i===n))
     plans[i].hidden=i!==n
   })
-  photo.style.backgroundImage=overlay+'url("/triply/demo/photos/'+plans[n].dataset.photo+'.webp")'
+  photo.style.backgroundImage=overlay+'url("/zaznu/demo/photos/'+plans[n].dataset.photo+'.webp")'
 }
 days.forEach((button,i)=>{
   button.addEventListener('click',()=>showDay(i))
@@ -63,8 +63,8 @@ form.addEventListener('submit',e=>{
   const duration=form.elements.duration.value
   const durationText=duration==='עוד לא החלטנו'?'עוד לא החלטנו לכמה זמן.':'משך הטיול המתוכנן הוא '+duration+'.'
   const inquiry=selectedPackage.value
-    ? 'היי, ראיתי את חבילת Triply '+selectedPackage.value+' ואשמח לשמוע עליה ועל מחיר ההשקה.'
-    : 'היי, ראיתי את Triply ואשמח לעזרה בבחירת חבילה לטיול שלנו.'
+    ? 'היי, ראיתי את חבילת Zaznu '+selectedPackage.value+' ואשמח לשמוע עליה ועל מחיר ההשקה.'
+    : 'היי, ראיתי את זזנו ואשמח לעזרה בבחירת חבילה לטיול שלנו.'
   const message=inquiry+'\nהיעד שלנו הוא '+destination+'.\n'+durationText
   window.open(form.action+'?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')
 })

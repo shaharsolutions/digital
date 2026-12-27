@@ -1,5 +1,5 @@
-@font-face{font-family:Heebo;src:url(/triply/hebrew.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0590-05FF,U+FB1D-FB4F,U+20AA}
-@font-face{font-family:Heebo;src:url(/triply/latin.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Heebo;src:url(/zaznu/hebrew.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0590-05FF,U+FB1D-FB4F,U+20AA}
+@font-face{font-family:Heebo;src:url(/zaznu/latin.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
 :root{--ink:#102f43;--red:#d44422;--paper:#fcfaf5;--sub:#526778;--line:#15384a24;--aqua:#126e66;color:var(--ink);background:var(--paper);font:400 16px/1.5 Heebo,Arial,sans-serif}
 *{box-sizing:border-box}
 body,h1,h2,h3,h4,p,figure,blockquote{margin:0}
@@ -15,6 +15,7 @@ input:focus,textarea:focus,select:focus{border-color:#2d756e;box-shadow:0 0 0 3p
 input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;margin:0}
 :focus-visible{outline:3px solid #1986c0;outline-offset:3px}
 .logo{display:inline-flex;align-items:flex-start;font-size:34px;font-weight:900;font-style:italic;letter-spacing:-.068em;line-height:1.1;transform:rotate(-3deg);color:var(--ink)}
+.logo bdi{letter-spacing:-.04em;transform:skew(-7deg);padding-inline:2px}
 .logo img{width:.77em;margin-left:.06em}
 .inverse{color:white}
 .act,.quiet,.journey button:where(:not(.geo *)),.row-actions a,.navlist a{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:35px;min-height:41px;padding:8px 17px;line-height:1.3;font-size:.95rem;font-weight:620}
@@ -201,7 +202,7 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
 .secret button{position:absolute;right:5px;top:11px}
 .signin>small{color:var(--sub)}
 .login aside{border-radius:30px;margin:20px 0 20px 20px;padding:9% 10% 7%;color:white;display:flex;flex-direction:column;align-items:start;justify-content:flex-end;gap:65px;isolation:isolate;position:relative;overflow:hidden;background:#163951}
-.login aside:before{content:'';inset:0;position:absolute;z-index:-1;background:linear-gradient(180deg,transparent 15%,#0a243c30 40%,#091f33cc 100%),url(/triply/demo/photos/roofs.webp) 55% 53%/cover;animation:glide 20s ease both}
+.login aside:before{content:'';inset:0;position:absolute;z-index:-1;background:linear-gradient(180deg,transparent 15%,#0a243c30 40%,#091f33cc 100%),url(/zaznu/demo/photos/roofs.webp) 55% 53%/cover;animation:glide 20s ease both}
 .login aside span{display:block;color:#ffd173;font:italic bold clamp(24px,3.1vw,52px) Georgia;transform:rotate(-4deg);margin-bottom:17px}
 .login h2{font-size:clamp(42px,4.8vw,85px);letter-spacing:-.05em;line-height:1.1;font-weight:850}
 .login aside a{border:1px solid #ffffff78;padding:10px 19px;border-radius:35px;background:#0c24375c}

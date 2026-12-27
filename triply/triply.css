@@ -1,5 +1,5 @@
-@font-face{font-family:Heebo;font-style:normal;font-weight:100 900;font-display:swap;src:url("/triply/hebrew.woff2") format("woff2");unicode-range:U+0590-05FF,U+FB1D-FB4F,U+20AA}
-@font-face{font-family:Heebo;font-style:normal;font-weight:100 900;font-display:swap;src:url("/triply/latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122}
+@font-face{font-family:Heebo;font-style:normal;font-weight:100 900;font-display:swap;src:url("/zaznu/hebrew.woff2") format("woff2");unicode-range:U+0590-05FF,U+FB1D-FB4F,U+20AA}
+@font-face{font-family:Heebo;font-style:normal;font-weight:100 900;font-display:swap;src:url("/zaznu/latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122}
 :root{--paper:#fcfaf5;--ink:#102f43;--red:#ed502d;--rust:#b63c22;--sub:#49606b;--line:#15384a21;--hand:Caveat,"Segoe Print",cursive;color:var(--ink);background:var(--paper);font:400 16px/1.55 Heebo,Arial,sans-serif;scroll-behavior:smooth;scroll-padding-top:24px}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,figure,ul{margin:0}
@@ -25,6 +25,7 @@ header{position:relative;z-index:10}
 .topbar,footer .wrap{display:flex;align-items:center;justify-content:space-between}
 .topbar{height:98px}
 .logo{display:inline-flex;align-items:flex-start;font-size:2.6rem;font-weight:900;font-style:italic;letter-spacing:-.068em;line-height:1.19;transform:rotate(-3deg);padding-inline-end:7px}
+.logo bdi{letter-spacing:-.04em;transform:skew(-7deg);padding-inline:2px}
 .logo svg{width:.77em;margin:.01em 0 0 .08em;color:var(--red);transform:rotate(-3deg);transition:transform .4s cubic-bezier(.25,1.7,.46,1)}
 .logo:hover svg{transform:translate(4px,-5px) rotate(-12deg)}
 .topbar .btn{font-size:1rem;min-height:46px;padding:0 23px;gap:9px}
@@ -62,7 +63,7 @@ h1 em svg{position:absolute;right:.02em;top:97%;width:99%;overflow:visible;strok
 .phone:before,.phone:after{content:"";position:absolute;background:#525756;width:.4cqw;height:8.3cqw;left:99.65%;top:25%;border-radius:1cqw}
 .phone:after{left:-.2cqw;top:20%;height:5cqw;box-shadow:0 6.3cqw #525756}
 .screen{height:100%;border-radius:5.05cqw;overflow:hidden;background:#fffefa;position:relative}
-.phone-hero{height:39.3%;background-image:linear-gradient(180deg,#14243750 0%,transparent 32%,#0c182cc9 100%),url("/triply/demo/photos/roofs.webp");background-size:cover;background-position:center 47%;color:white;position:relative}
+.phone-hero{height:39.3%;background-image:linear-gradient(180deg,#14243750 0%,transparent 32%,#0c182cc9 100%),url("/zaznu/demo/photos/roofs.webp");background-size:cover;background-position:center 47%;color:white;position:relative}
 .system{position:absolute;z-index:1;inset:1.35cqw 2.95cqw auto 3.5cqw;display:flex;align-items:center;justify-content:space-between;font:bold 1.6cqw/1 Arial,sans-serif}
 .system i{width:10.3cqw;height:2.85cqw;background:#0a0b0b;border-radius:5cqw;position:absolute;left:calc(50% - 5.48cqw);top:-.35cqw}
 .system svg{width:7cqw}

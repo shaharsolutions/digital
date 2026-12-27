@@ -211,7 +211,9 @@ export default async function middleware(request: Request) {
     });
   }
   const {data}=await active();
-  if (await blocked(path,data)) return new Response(request.method==='HEAD'?null:offline,{
+  // The original address and Zaznu serve the same site. Respect a pause on either route.
+  const other = path.replace(/^\/(triply|zaznu)(?=\/|$)/, (_, slug) => slug === 'triply' ? '/zaznu' : '/triply');
+  if (await blocked(path,data) || (other !== path && await blocked(other,data))) return new Response(request.method==='HEAD'?null:offline,{
     status:503,headers:{...NO_CACHE,'Content-Type':'text/html; charset=utf-8','Retry-After':'300','X-SiteOps-Status':'paused'}
   });
   // An empty target for end-to-end tests. No customer data.
