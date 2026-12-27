@@ -98,10 +98,30 @@ jobs:
                 const count=await pins.count()
                 assert.ok(count>0)
                 assert.equal(count,await page.locator('#atlas .navlist b').count())
-                await pins.first().evaluate(pin=>pin.click())
-                const destination=await page.locator('.maplibregl-popup a').getAttribute('href',{timeout:3000})
-                assert.equal(destination,await page.locator('#atlas .navlist a:has(b)').first().getAttribute('href'))
-                console.log(width,plan,'vector features rendered, navigation verified, stops',count)
+                const targets = await page.locator('#atlas .navlist a:has(b)').evaluateAll(list=>list.map(a=>a.href))
+                const shown = page.locator('.geo button.routepin:visible')
+                const destinations = []
+                for(const button of await shown.all()){
+                  await button.click({timeout:6000})
+                  const links=page.locator('.maplibregl-popup a')
+                  await links.first().waitFor({timeout:3000})
+                  destinations.push(...await links.evaluateAll(list=>list.map(a=>a.href)))
+                  await page.locator('.maplibregl-popup-close-button').click({timeout:3000})
+                }
+                assert.deepEqual(destinations.sort(),targets.sort())
+                console.log(width,plan,'vector features rendered, all locations verified',count,'across pins',await shown.count())
+                if(width===1440&&plan==='Plus'){
+                  await page.setViewportSize({width:390,height:844})
+                  await page.waitForFunction(()=>{
+                    const box=document.querySelector('.geo').getBoundingClientRect()
+                    return box.width<390&&Array.from(document.querySelectorAll('.geo button.routepin:not([hidden])')).every(pin=>{
+                      const b=pin.getBoundingClientRect()
+                      return b.left>=box.left&&b.right<=box.right&&b.top>=box.top&&b.bottom<=box.bottom
+                    })
+                  },undefined,{timeout:6000})
+                  console.log('All pins inside bounds after rotation')
+                  await page.setViewportSize({width:1440,height:960})
+                }
                 console.log(width,plan,'OK',site.days.length,'days')
               }
               if(width===390){
