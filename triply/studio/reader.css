@@ -461,9 +461,9 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
  .editorial .ticket-main .snapshot{width:23%}
  .ticket-time i{width:12px}
  .ticket-time{font-size:1.22rem}
- .journey-stage:not(.direct){height:150svh}
- .flight-layer{height:68svh}
- .air-map{width:108%}
+ .journey-stage:not(.direct){height:188svh}
+ .flight-layer{height:calc(100svh - var(--top))}
+ .air-map{width:100%}
  .touchdown span{font-size:16vw}
  .editorial .daystrip{gap:3px}
  .editorial .daystrip button{flex-direction:column;padding:3px 10px;gap:2px;border-radius:13px;font-size:.88rem;min-width:66px}
@@ -524,4 +524,12 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
  .hero .dedication,.hero .hero-date{margin-top:9px}
  .hero-copy h1{font-size:min(18vw,11.2svh)}
  .editorial .hero-bottom .start{bottom:41px}
+}
+
+.air-label{display:none}
+@media(max-aspect-ratio:1/1){
+ .flight-layer{background:repeating-linear-gradient(0deg,#feffed2e 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#feffed2e 0 1px,transparent 1px 32px)}
+ .air-label{display:flex;position:absolute;top:17%;align-items:center;gap:14px;font:600 8vw/1.1 var(--serif);letter-spacing:-.05em;color:#173c62;opacity:clamp(0,1 - var(--p)*1.7,1)}
+ .air-label svg{rotate:45deg}
+ .air-map svg{overflow:visible}
 }
