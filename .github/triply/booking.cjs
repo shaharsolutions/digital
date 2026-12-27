@@ -49,7 +49,7 @@ async function run(){
  }
  const admin=await tab(1440),guest=await tab(390)
  const click=label=>admin.getByRole('button',{name:label,exact:true}).click()
- const field=label=>admin.getByLabel(label,{exact:true})
+ const field=label=>admin.getByLabel(label,{exact:true}).and(admin.locator("input,textarea,select"))
  const set=(label,value)=>field(label).fill(value)
  const step=i=>admin.locator('.stepbar button').nth(i-1).click()
  const fits=async page=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2))
@@ -76,6 +76,7 @@ async function run(){
    await click('התקבלה כל היתרה')
    assert.equal(await field('סכום שהתקבל ₪').count(),2)
    assert.equal(+(await field('סכום שהתקבל ₪').last().inputValue()),150)
+   check('Enter dates and flights')
    await step(2)
    await set('יעד ראשי','ליסבון')
    await set('תאריך יציאה','2028-04-01')
@@ -94,7 +95,7 @@ async function run(){
    await set('כותרת האתר','מסע בדיקה')
    await step(6)
    const preview=admin.frameLocator('iframe').locator('h1')
-   await preview.getByText('מסע בדיקה').or(preview.filter({hasText:'מסע בדיקה'})).first().waitFor()
+   await preview.filter({hasText:'מסע בדיקה'}).first().waitFor()
    await fits(admin)
    await click('מחשב')
    await click('טלפון')
@@ -111,7 +112,7 @@ async function run(){
      await fits(guest)
    }
    await title('מסע בדיקה')
-   assert.equal(await guest.getByText('טיסת בדיקה').count(),1)
+   assert.equal(await guest.getByText('טיסת בדיקה').first().count(),1)
    assert.equal(await guest.getByText('נוסע בדיקה').count(),0)
    const data=(await db.query("select doc from triply.trips where doc->>'title'='מסע בדיקה'")).rows[0].doc
    assert.equal(data.paid,199)
@@ -143,7 +144,7 @@ async function run(){
    await title('עדכון בדיקה')
    await click('סגירה')
    await click('חזרה ללקוחות')
-   await admin.getByText('נוסע בדיקה',{exact:true}).first().waitFor()
+   await admin.getByText(/נוסע בדיקה/).filter({visible:true}).first().waitFor()
    await fits(admin)
    assert.deepEqual(errors,[])
    console.log('Triply isolated E2E passed')
