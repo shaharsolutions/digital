@@ -616,3 +616,140 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
  .reel .album,.reel .bites{transform:none}
 }
 
+
+/* Day openings. The photograph spans both rows so the sheet can slide over
+   it without reloading a second image or taking control of the scroll. */
+.editorial .itinerary{width:100%;min-width:0;grid-column:1/-1}
+.editorial #route:has(>.with-intro:first-of-type),.editorial .journal.with-intro{scroll-margin-top:0}
+.editorial .daystrip:has(+.with-intro){margin-bottom:calc(-1 * var(--strip))}
+.editorial .journal.with-intro{
+ --enter:1;--leave:0;--turn:0;--screen:100vh;--screen:100dvh;
+ --paper-side:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-rows:auto auto;isolation:isolate;position:relative;direction:ltr
+}
+.journal.with-intro:nth-of-type(even){--paper-side:-1}
+.day-stage{
+ grid-area:1/1/3/-1;position:sticky;align-self:start;top:0;height:var(--screen);
+ width:100%;min-width:0;overflow:clip;contain:layout style;
+ background:var(--sky)
+}
+.editorial .day-stage .chapter-photo{
+ position:absolute;inset:0 auto 0 0;height:100%;min-height:0;
+ width:calc(100% - var(--turn)*50%);background:var(--ink)
+}
+.editorial .journal:nth-of-type(even) .day-stage .chapter-photo{left:auto;right:0}
+.editorial .day-stage .landscape{animation:none}
+.editorial .day-stage .day-frame{display:block;border-radius:0;padding:0;cursor:zoom-in}
+.editorial .day-stage .day-frame:active{transform:none}
+.editorial .day-stage .day-frame img{
+ transform:scale(calc(1.02 + (1 - var(--enter))*.13 + var(--leave)*.035));
+ object-fit:cover;object-position:50% 50%
+}
+.editorial .day-stage .stop-frame{display:none}
+.day-stage .landscape:before{
+ content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(180deg,#06121fde,#08121c47 26%,#08121c2b 62%,#081421a1),radial-gradient(ellipse 65% 54% at 50% 56%,#120c08a1,transparent);
+ opacity:calc(1 - var(--turn))
+}
+.day-stage .landscape:after{opacity:var(--turn)}
+.day-stage .chapter-photo:before,.day-stage:not(:has(.chapter-photo button.day-frame)):before{
+ content:'';position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 20% 120%,#fff7de0d 0 1px,transparent 2px 34px),linear-gradient(140deg,var(--shade),#102f43)
+}
+.day-stage:not(:has(.chapter-photo button.day-frame)):before{width:calc(100% - var(--turn)*50%)}
+.journal:nth-of-type(even) .day-stage:before{margin-left:auto}
+.day-stage :is(.photo-loc,.polaroid){opacity:clamp(0,var(--turn)*4 - 3,1)}
+.editorial .day-stage .polaroid{animation:none;translate:0 calc((var(--turn) - 1)*35px);visibility:hidden}
+.editorial .day-stage .chapter-photo:not(.showing-stop) .polaroid:focus-visible{opacity:1}
+.day-intro{
+ grid-area:1/1/2/-1;position:relative;min-width:0;min-height:var(--screen);
+ color:#fffaf0;display:grid;place-items:center;text-align:center;
+ padding:calc(var(--stop) + 3svh) 5vw 13svh;
+ pointer-events:none;text-shadow:0 3px 26px #0a101a66;
+ opacity:calc(1 - var(--leave))
+}
+.intro-copy{display:grid;justify-items:center;min-width:0;width:100%;transform:translateY(calc(var(--leave)*-3svh))}
+.day-script,.day-headline,.day-subtitle,.day-imprint{
+ --show:clamp(0,(var(--enter) - var(--beat))*1.8,1);
+ opacity:var(--show);transform:translateY(calc((1 - var(--show))*var(--travel,32px)))
+}
+.day-script{
+ --beat:0;--travel:22px;display:inline-block;position:relative;rotate:-6deg;
+ color:var(--gold);font:650 clamp(2.25rem,min(5.1vw,8.2svh),5.7rem)/1 var(--hand);
+ margin-bottom:clamp(18px,3.5svh,42px);white-space:nowrap
+}
+.day-script .underline-art{
+ width:98%;bottom:-.17em;right:0;animation:none;
+ clip-path:inset(0 clamp(0%,180% - 245% * var(--enter),100%) 0 0)
+}
+.screen-reader{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.day-intro .day-headline{
+ --beat:.13;--travel:55px;
+ color:inherit;font:570 clamp(3.6rem,min(8.6vw,13.8svh),10.5rem)/1.02 var(--serif);
+ margin:0;max-width:min(88vw,13em);text-align:center;letter-spacing:-.057em;text-wrap:balance;
+ clip-path:inset(-.22em -.17em calc((1 - var(--show))*95% - .24em) -.17em)
+}
+.day-intro .day-headline.medium{font-size:clamp(3rem,min(7.8vw,12svh),9rem);max-width:min(87vw,10em)}
+.day-intro .day-headline.long{font-size:clamp(1.9rem,min(5.6vw,9svh),6rem);line-height:1.09}
+.day-intro .day-headline:dir(rtl){font-family:Heebo,sans-serif;letter-spacing:-.045em;font-weight:770;line-height:1.13}
+.day-intro .day-subtitle{
+ --beat:.29;--travel:23px;
+ font:580 clamp(1.32rem,min(2.65vw,4.4svh),3rem)/1.28 Heebo,sans-serif;letter-spacing:-.03em;
+ margin:clamp(18px,3.3svh,40px) 0 0;max-width:38ch;color:inherit;white-space:normal
+}
+.day-imprint{
+ --beat:.42;--travel:12px;position:absolute;bottom:calc(3.6svh + env(safe-area-inset-bottom));
+ display:flex;justify-content:center;align-items:center;gap:16px;max-width:90%;
+ font:510 clamp(.95rem,1.25vw,1.28rem)/1.3 Heebo,sans-serif;
+ text-shadow:0 1px 8px #0008
+}
+.day-imprint span{display:flex;gap:6px;align-items:center}
+.day-imprint span svg{color:var(--gold)}
+.day-imprint span+time{padding-inline-start:16px;border-inline-start:1px solid #ffc342bd}
+.with-intro .itinerary{
+ position:relative;background:var(--sky);grid-column:2;grid-row:2;align-self:stretch;display:flex;
+ transform:translateX(calc(var(--paper-side)*(1 - var(--turn))*100%));
+ min-height:calc(var(--screen) - var(--stop))
+}
+.with-intro:nth-of-type(even) .itinerary{grid-column:1}
+.editorial .with-intro .itinerary .daytext{animation:none;align-self:start;margin:auto}
+.editorial .with-intro .lede{font-size:clamp(1.22rem,1.64vw,1.88rem);line-height:1.52;font-weight:540;letter-spacing:-.025em;text-wrap:pretty;margin:0 0 24px}
+.editorial .daystrip{transition:background .28s,border-color .28s}
+.editorial .trip-top.pinned[data-over-photo]:not(.expanded),.editorial .daystrip[data-over-photo]{
+ background:transparent;color:#fffaf0;box-shadow:none;border-color:transparent;text-shadow:0 1px 5px #021221aa
+}
+.editorial .trip-top[data-over-photo]:not(.expanded) .journey-nav button.here,.editorial .daystrip[data-over-photo] button{color:#fffaf0;text-shadow:0 1px 5px #06101db3}
+.editorial .trip-top[data-over-photo]:not(.expanded) .top-actions button{background:#102f4355;border-color:#fffb}
+.editorial .daystrip[data-over-photo] button:hover{background:#15283977}
+.editorial .daystrip[data-over-photo] [aria-pressed=true]{background:#fffaf0;color:#102f43;text-shadow:none}
+@media(min-width:791px) and (min-height:531px) and (prefers-reduced-motion:no-preference){
+ .editorial .day-stage .stop-frame{display:block}
+ .editorial .day-stage .chapter-photo:not(.showing-stop) .polaroid{visibility:visible}
+}
+@media(max-width:790px),(max-height:530px),(prefers-reduced-motion:reduce){
+ .editorial .journal.with-intro .itinerary{transform:none;grid-column:1/-1;min-height:0}
+ .editorial .day-stage .chapter-photo,.day-stage:not(:has(.chapter-photo button.day-frame)):before{width:100%}
+ .editorial .day-stage .chapter-photo .day-frame:not(.stop-frame){visibility:visible}
+ .editorial .day-stage :is(.station-caption,.polaroid,.photo-loc){display:none}
+ .day-stage .landscape:before{opacity:1}
+ .editorial .with-intro .itinerary .daytext{padding-block:44px}
+ .day-intro{padding-inline:5.5vw}
+ .day-intro .day-headline{font-size:clamp(2.85rem,min(14vw,10.25svh),6.2rem);max-width:100%;line-height:1.06}
+ .day-intro .day-headline.medium{font-size:clamp(2.5rem,min(12vw,9.1svh),5.8rem);max-width:100%}
+ .day-intro .day-headline.long{font-size:clamp(1.75rem,8vw,3.6rem)}
+ .day-intro .day-subtitle{font-size:clamp(1.25rem,5.4vw,1.8rem)}
+ .day-script{font-size:clamp(2.4rem,10vw,3.3rem)}
+}
+@media(max-height:530px),(prefers-reduced-motion:reduce){
+ .day-stage{grid-row:1;position:relative;height:100%}
+ .editorial:not(.quick) .with-intro .visit .snapshot{display:block}
+ .editorial .day-stage .day-frame img,.intro-copy{transform:none}
+}
+@media(max-height:530px){
+ .editorial .daystrip:has(+.with-intro){margin-bottom:0}
+ .day-intro{padding:calc(var(--top) + 16px) 5vw 58px}
+ .day-intro .day-headline,.day-intro .day-headline.medium{font-size:clamp(2rem,10svh,3.5rem)}
+ .day-script{font-size:1.9rem;margin-bottom:12px}
+ .day-intro .day-subtitle{margin-top:12px;font-size:1.2rem}
+ .day-imprint{font-size:.88rem}
+}
+

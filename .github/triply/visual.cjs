@@ -31,7 +31,7 @@ async function run(){
    const shot=async name=>{
     await page.waitForTimeout(850)
     await page.screenshot({path:shots+site.plan+width+name+'.jpg',quality:84,animations:'disabled'})
-    if((site.plan==='Premium'&&['flow','album-progress','quick','stop','taste'].includes(name))||(name==='hero'&&width===390)){
+    if(site.plan==='Premium'&&['opener0','opener2','turn','flow'].includes(name)){
       const raw=await page.screenshot({type:'jpeg',quality:52,animations:'disabled'})
       const key=site.plan+width+'_'+name
       for (const line of raw.toString('base64').match(/.{1,4000}/g))console.log('FixtureImage'+key+'='+line)
@@ -40,6 +40,7 @@ async function run(){
     if(overflow>1)errors.push(site.plan+' '+name+' overflow at '+width)
    }
    await shot('hero')
+   await require('./chapters.cjs')(page,site,width,shot)
    await require('./flow.cjs')(page,site,width,shot)
    assert.ok(await page.locator('.editorial').count())
    assert.ok((await page.locator('.dedication').textContent()).includes(site.people))
@@ -62,7 +63,7 @@ async function run(){
    await page.locator('.journey-nav [data-anchor=route]').click()
    await page.waitForTimeout(1150)
    await page.locator('.daystrip button').nth(1).click()
-   await page.waitForTimeout(1100)
+   await page.locator('.daystrip button').nth(1).evaluate(el=>new Promise((resolve,reject)=>{const start=performance.now();function check(){if(el.getAttribute('aria-pressed')==='true'&&Math.abs(document.querySelector('#day-1').getBoundingClientRect().top)<2)return resolve();if(performance.now()-start>5000)return reject(Error('day shortcut did not settle'));requestAnimationFrame(check)}check()}))
    assert.equal(await page.locator('.daystrip button').nth(1).getAttribute('aria-pressed'),'true')
    await page.locator('#day-1 .visit').first().scrollIntoViewIfNeeded()
    if(width===390)await shot('stop')
@@ -71,6 +72,7 @@ async function run(){
       await page.waitForFunction(()=>document.querySelector('#day-1 .visit').classList.contains('in-view'))
       await page.locator('.trip-mode').click()
       await page.locator('.journey.quick').waitFor()
+      assert.equal(await page.locator('.day-intro').count(),0)
       await page.waitForTimeout(400)
       assert.ok(await page.locator('#day-1 .visit').first().evaluate(el=>el.classList.contains('in-view')&&el.getBoundingClientRect().top>0&&el.getBoundingClientRect().top<innerHeight*.65))
       if(width===390)await shot('quick')
