@@ -19,6 +19,23 @@ jobs:
             api
             triply
             .github/triply
+      - name: Check pinned vector map assets and OpenFreeMap style
+        run: |
+          pkg=$(npm pack maplibre-gl@5.15.0 --ignore-scripts --silent)
+          for ext in js css; do
+            path="dist/maplibre-gl.$ext"
+            integrity="sha384-$(tar -xOf "$pkg" "package/$path" | openssl dgst -sha384 -binary | openssl base64 -A)"
+            echo "$path $integrity"
+            if grep -q 'maplibre-gl@5.15.0' triply/studio/reader.js; then
+              grep -qF "$integrity" triply/studio/reader.js
+              grep -qF "$integrity" triply/studio/studio.js
+            fi
+          done
+          node --input-type=module <<'CHECK'
+          const style=await (await fetch('https://tiles.openfreemap.org/styles/liberty')).json()
+          console.log(style.version,style.glyphs,style.sprite,style.sources)
+          if(!Object.values(style.sources).some(s=>s.type==='vector')) throw Error('Missing vector source')
+          CHECK
       - name: Run isolated booking, publication, sharing and access checks
         run: |
           npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.1 @electric-sql/pglite@0.3
