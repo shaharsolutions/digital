@@ -31,6 +31,11 @@ async function run(){
    const shot=async name=>{
     await page.waitForTimeout(850)
     await page.screenshot({path:shots+site.plan+width+name+'.jpg',quality:84,animations:'disabled'})
+    if(site.plan==='Premium'&&['hero','day-0','travel'].includes(name)){
+      const raw=await page.screenshot({type:'jpeg',quality:52,animations:'disabled'})
+      const key=width+'_'+name
+      for (const line of raw.toString('base64').match(/.{1,4000}/g))console.log('FixtureImage'+key+'='+line)
+    }
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
     if(overflow>1)errors.push(site.plan+' '+name+' overflow at '+width)
    }
