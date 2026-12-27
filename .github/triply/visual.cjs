@@ -31,7 +31,7 @@ async function run(){
    const shot=async name=>{
     await page.waitForTimeout(850)
     await page.screenshot({path:shots+site.plan+width+name+'.jpg',quality:84,animations:'disabled'})
-    if((site.plan==='Premium'&&['hero','day-0','travel','gallery','quick','stop'].includes(name))||(name==='hero'&&width===390)){
+    if((site.plan==='Premium'&&['hero','day-0','travel','gallery','quick','stop','finale','flight','taste','day-2'].includes(name))||(name==='hero'&&width===390)){
       const raw=await page.screenshot({type:'jpeg',quality:52,animations:'disabled'})
       const key=site.plan+width+'_'+name
       for (const line of raw.toString('base64').match(/.{1,4000}/g))console.log('FixtureImage'+key+'='+line)
@@ -42,6 +42,12 @@ async function run(){
    await shot('hero')
    assert.ok(await page.locator('.editorial').count())
    assert.ok((await page.locator('.dedication').textContent()).includes(site.people))
+   const backdrop=page.locator('.hero .showing')
+   const first=await backdrop.getAttribute('src')
+   await page.locator('.slides button').last().click()
+   assert.notEqual(await backdrop.getAttribute('src'),first)
+   await page.locator('.slides button').first().click()
+   assert.equal(await backdrop.getAttribute('src'),first)
    await page.locator('.print-1').click()
    const gallery=page.locator('dialog.photo-viewer[open]')
    await gallery.waitFor()
@@ -69,10 +75,19 @@ async function run(){
       await page.locator('.journey:not(.quick)').waitFor()
    }
    if(site.plan==='Premium'){
-     for(const id of ['travel','day-0','tools']){
+     for(const id of ['travel','day-0','day-2','taste','tools']){
        await page.locator('#'+id).evaluate(el=>el.scrollIntoView())
        await shot(id)
      }
+   }
+   if(site.plan==='Premium'){
+    await page.locator('.journey-stage').evaluate(el=>window.scrollTo(0,el.offsetTop+innerHeight*.25))
+    await shot('flight')
+    await page.locator('.souvenir').evaluate(el=>el.scrollIntoView({block:'center'}))
+    await shot('finale')
+    await page.locator('.signoff .act').click()
+    await page.waitForTimeout(1600)
+    assert.equal(await page.evaluate(()=>window.scrollY),0)
    }
    console.log(site.plan,width,'rendered')
    await page.close()
