@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    {"source":"/triply/admin","destination":"/triply/admin/index.html"},
+    {"source":"/triply/admin/","destination":"/triply/admin/index.html"},
+    {"source":"/triply/trip/:token","destination":"/triply/trip/index.html"},
+    {"source":"/triply/trip/:token/","destination":"/triply/trip/index.html"},
     {"source": "/control", "destination": "/control/index.html"},
     {"source": "/control/", "destination": "/control/index.html"},
     {"source": "/control/healthz", "destination": "https://server.shaharsolutions.com/control/healthz"},
@@ -215,6 +219,9 @@
     }
   ],
   "headers": [
+    {"source":"/triply/admin","headers":[{"key":"Cache-Control","value":"private, no-store"},{"key":"Referrer-Policy","value":"no-referrer"},{"key":"X-Robots-Tag","value":"noindex, nofollow, noarchive"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' https: data: blob:; connect-src 'self'; frame-src 'self' about:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}]},
+    {"source":"/triply/admin/:path*","headers":[{"key":"Cache-Control","value":"private, no-store"},{"key":"Referrer-Policy","value":"no-referrer"},{"key":"X-Robots-Tag","value":"noindex, nofollow, noarchive"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' https: data: blob:; connect-src 'self'; frame-src 'self' about:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}]},
+    {"source":"/triply/trip/:path*","headers":[{"key":"Cache-Control","value":"private, no-store"},{"key":"Referrer-Policy","value":"no-referrer"},{"key":"X-Robots-Tag","value":"noindex, nofollow, noarchive"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' https: data: blob:; connect-src 'self'; frame-src 'self' about:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}]},
     {
       "source": "/control/:path*",
       "headers": [
@@ -259,6 +266,7 @@
     }
   ],
   "functions": {
+    "api/triply.js": {"maxDuration":60},
     "api/zamir-intake.js": {
       "maxDuration": 60,
       "includeFiles": "api/_lib/zamir-intake-template.html"
