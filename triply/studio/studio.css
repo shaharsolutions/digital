@@ -505,3 +505,5 @@ input[type=checkbox]{accent-color:var(--aqua);width:18px;height:18px;flex:none;m
  .editform .activity-list .line{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.receipts{min-width:0;display:grid;gap:12px;padding:16px;background:#f6f8f9;border:1px solid #dbe5e7;border-radius:16px}.receipts .flex,.receipts .line{flex-wrap:wrap;gap:10px}.receipts .line span{font-size:.91rem}.receipt-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}.receipt-row .link{min-height:42px;color:#9c3921}.receipts .field{min-width:0}.signin .setup-file{font-size:.86rem;text-decoration:underline;text-underline-offset:4px;margin-top:-7px;justify-self:start;cursor:pointer}.signin .setup-file:focus-within{outline:2px solid currentColor;outline-offset:4px}@media(max-width:540px){.receipt-row{grid-template-columns:1fr 1fr}.receipt-row .link{grid-column:1/-1;min-height:24px;text-align:right}.receipts{padding:12px}.receipt-row input{max-width:100%;width:100%}}

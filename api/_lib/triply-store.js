@@ -74,6 +74,20 @@ function validatePlans(plans){
   if(p.name!==M.packages[i].name||![p.regular,p.launch,p.limit,p.rounds].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000)||p.limit<1||p.limit>90||!Array.isArray(p.features)||p.features.some(k=>!Object.hasOwn(M.featureNames,k)))fail('יש לבדוק את המחירים, סבבי התיקון ומגבלות הימים (1 עד 90)')
  }
 }
+function receipts(input){
+ if(input.receipts===undefined)return {}
+ if(!Array.isArray(input.receipts)||input.receipts.length>180)fail('רשימת תשלומים לא תקינה')
+ let paid=0,paidOn=''
+ const receipts=input.receipts.map(r=>{
+   const cents=Math.round(+r.paid*100)
+   if(!Number.isSafeInteger(cents)||cents<0||cents>1000000000||Math.abs(+r.paid*100-cents)>.0001)fail('יש להזין סכום תקין בשקלים, עד שתי ספרות אחרי הנקודה')
+   if((cents||r.paidOn)&&!M.isDate(r.paidOn))fail('נדרש תאריך תקין לתשלום')
+   if(cents&&r.paidOn>paidOn)paidOn=r.paidOn
+   paid+=cents
+   return {paid:r.paid===''?'':r.paid,paidOn:r.paidOn}
+ })
+ return {receipts,paid:paid/100,paidOn}
+}
 function draft(old,input,config,client){
  if(!validId(input.id)||!validId(client.id)||!M.stages.includes(input.status))fail('פרטי טיול לא תקינים')
  if(input.rev!==(old?.rev||0))conflict()
@@ -85,7 +99,7 @@ function draft(old,input,config,client){
  if(!Number.isInteger(+input.used)||+input.used<0||![input.price,input.paid].every(v=>Number.isFinite(+v)&&+v>=0))fail('יש לבדוק את הסכומים וסבבי התיקון')
  if(Buffer.byteLength(JSON.stringify(input))>450000)fail('הטיול גדול מדי. קצרו את הטקסט או מספר הפעילויות.')
  const {link,token,pass,password,...rest}=input
- return {...rest,clientId:client.id,sample:old?.sample??!!client.sample,terms:contracts[name],contracts,
+ return {...rest,...receipts(input),clientId:client.id,sample:!!client.sample,terms:contracts[name],contracts,
    rev:(old?.rev||0)+1,liveRev:old?.liveRev||0,created:old?.created||now(),status:!old?.liveRev&&input.status==='פורסם'?'בהכנה':input.status}
 }
 async function save(db,{trip,client}){
@@ -134,7 +148,7 @@ async function operate(db,b){
  if(b.rev!==t.rev)conflict()
  if(a==='duplicate'){
   const next=random()
-  const copy={...t,id:next,rev:1,liveRev:0,created:now(),status:'בהכנה',price:t.price,paid:0,paidOn:'',used:0,due:'',notes:'',call:'',documents:[],tasks:[],aiPending:false}
+  const copy={...t,id:next,rev:1,liveRev:0,created:now(),status:'בהכנה',price:t.price,paid:0,receipts:[],paidOn:'',used:0,due:'',notes:'',call:'',documents:[],tasks:[],aiPending:false}
   await db.query('INSERT INTO triply.trips(id,client,doc,token) VALUES($1,$2,$3,$4)',[next,row.client,copy,random()])
   let body=JSON.stringify(copy)
   const ids=[...new Set(body.match(/asset:[a-f0-9]{40}/g)||[])]
@@ -145,12 +159,13 @@ async function operate(db,b){
   const result=JSON.parse(body)
   await db.query('UPDATE triply.trips SET doc=$2 WHERE id=$1',[next,result])
   await version(db,result,'שכפול')
+  await backup(db)
   return {trip:present(await read(db,next))}
  }
  if(a==='restore'){
   const snap=await one(db,'SELECT doc FROM triply.versions WHERE id=$1 AND trip=$2',[b.version,id])
   if(!snap)missing()
-  const doc={...snap.doc,clientId:row.client,rev:t.rev+1,liveRev:t.liveRev,status:'בתיקונים',paid:t.paid,paidOn:t.paidOn,price:t.price,used:t.used,notes:t.notes,tasks:t.tasks,documents:t.documents}
+  const doc={...snap.doc,clientId:row.client,rev:t.rev+1,liveRev:t.liveRev,status:'בתיקונים',paid:t.paid,paidOn:t.paidOn,receipts:t.receipts,price:t.price,used:t.used,notes:t.notes,tasks:t.tasks,documents:t.documents}
   await db.query('UPDATE triply.trips SET doc=$2,updated=now() WHERE id=$1',[id,doc])
   await version(db,doc,'שחזור לטיוטה')
  }else if(a==='publish'){

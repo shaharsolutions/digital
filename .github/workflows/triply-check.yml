@@ -3,10 +3,28 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/triply-check.yml']
+    paths: ['.github/workflows/triply-check.yml', '.github/triply/**', 'triply/studio/**', 'api/triply.js', 'api/_lib/triply-*.js']
 permissions: {}
 jobs:
+  booking:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            api
+            triply
+            .github/triply
+      - name: Run isolated booking, publication, sharing and access checks
+        run: |
+          npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund --ignore-scripts --no-save playwright-core@1.55.1 @electric-sql/pglite@0.3
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node .github/triply/booking.cjs
   journeys:
+    needs: booking
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
