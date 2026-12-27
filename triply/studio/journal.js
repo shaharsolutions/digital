@@ -8,6 +8,7 @@ globalThis.ZaznuJournal = function Journal({React:R,site,book,quick,resolvePhoto
   const [,title,,subtitle,countdown]=text.props.children
   const links=R.Children.toArray(navigation.props.children)
   const [menu,setMenu]=R.useState(false)
+  const [fixed,pin]=R.useState(false)
   const [active,setActive]=R.useState(null)
   const [failed,hide]=R.useState([])
   const header=R.useRef(),meter=R.useRef(),modal=R.useRef(),touch=R.useRef(),toggle=R.useRef()
@@ -45,7 +46,7 @@ globalThis.ZaznuJournal = function Journal({React:R,site,book,quick,resolvePhoto
     const draw=()=>{
       task=0
       const pos=w.scrollY, end=Math.max(el.offsetHeight-w.innerHeight,1)
-      header.current?.classList.toggle('pinned',pos>48)
+      pin(pos>48)
       if(meter.current)meter.current.style.transform='scaleX('+Math.min(1,pos/end)+')'
       let id=areas.filter(s=>s.getBoundingClientRect().top<w.innerHeight*.4).at(-1)?.id
       if(pos>=end-2&&pos>0)id=areas.at(-1)?.id
@@ -99,7 +100,7 @@ globalThis.ZaznuJournal = function Journal({React:R,site,book,quick,resolvePhoto
     if(hasFood)available.push('taste')
     if(links.length>available.length)available.push('tools')
   }
-  const bar=h('header',{ref:header,className:'trip-top'+(menu?' expanded':'')},
+  const bar=h('header',{ref:header,className:'trip-top'+(fixed?' pinned':'')+(menu?' expanded':'')},
     h('div',{className:'top-content'},
       h('button',{className:'wordmark','aria-label':'חזרה לפתיחה',onClick:()=>{setMenu(false);go('begin')}},logo),
       links.length>0&&h('nav',{className:'journey-nav',id:'story','aria-label':'ניווט בטיול'},
@@ -122,7 +123,7 @@ globalThis.ZaznuJournal = function Journal({React:R,site,book,quick,resolvePhoto
   const cards=!quick&&others.length>0&&h('div',{className:'postcards'+(back?'':' solo'),dir:'ltr'},
     h('svg',{className:'flight-line',viewBox:'0 0 400 166',fill:'none','aria-hidden':true},
       h('path',{d:'M3 155C72 72 153 76 198 104C243 132 269 74 230 64C189 54 176 116 239 114C283 112 315 73 345 41',stroke:'currentColor',strokeWidth:2,strokeDasharray:'6 8',strokeLinecap:'round'}),
-      h('path',{d:'M344 21L397 3L383 53L366 37L358 45L358 31L390 10L365 33L358 45L358 31Z',fill:'currentColor'})),
+      h('path',{d:'M344 21L397 3L383 53L366 37L358 45L358 31Z M358 31L390 10L365 34L358 45Z',fillRule:'evenodd',fill:'currentColor'})),
     [back,others[0]].filter(Boolean).map((f,i)=>h('button',{key:f.src,className:'print print-'+i,'aria-label':'הגדלת תמונה · '+f.label,onClick:()=>setActive(f.src)},
       h('img',{src:f.src,referrerPolicy:'no-referrer',alt:'',onError:()=>hide(x=>x.concat(f.src))}),h('span',{dir:'auto'},f.label))))
   const size=(site.title||site.destination||'').length
@@ -132,21 +133,34 @@ globalThis.ZaznuJournal = function Journal({React:R,site,book,quick,resolvePhoto
      names.length>0&&!quick&&h('div',{className:'dedication'},heart,h('span',null,names.join(' · '))),title,
      !quick&&art('M2 17 Q103 -5 279 10 Q161 8 61 20Q157 3 266 8','0 0 285 22',{className:'brush',strokeWidth:3.5}),
      subtitle,dates,countdown),cards),
-    !quick&&site.destination&&h('div',{className:'cover-place'},art('M19 10C19 15 12 22 12 22S5 15 5 10a7 7 0 0 1 14 0M15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0'),site.destination),
+    !quick&&site.destination&&h('div',{className:'cover-place'+((site.title||site.destination).includes(site.destination)?' redundant':'')},art('M19 10C19 15 12 22 12 22S5 15 5 10a7 7 0 0 1 14 0M15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0'),site.destination),
     !quick&&links.length>0&&h('button',{className:'start',onClick:()=>links[0].props.onClick()},'מתחילים לטייל',art('M12 3V21M6 15L12 21L18 15')))
   // Keep every existing action, tool and section wired to the same trip.
   const enhance=node=>{
     if(Array.isArray(node))return node.map(enhance)
     if(!R.isValidElement(node))return node
     const p=node.props,c=p.children
+    if(p.src&&p.loading==='lazy'&&failed.includes(p.src))return null
     if(p.src&&p.loading==='lazy'&&frames.some(f=>f.src===p.src)){
       const label=frames.find(f=>f.src===p.src).label
-      return h('button',{key:node.key,className:'photo-click','aria-label':'פתיחת תמונה · '+label,onClick:()=>setActive(p.src)},node)
+      return h('button',{key:node.key,className:'photo-click','aria-label':'פתיחת תמונה · '+label,onClick:()=>setActive(p.src)},R.cloneElement(node,{onError:()=>hide(x=>x.concat(p.src))}))
     }
     if(!c||typeof node.type!=='string')return node
+    if(p.className==='passcard'&&Array.isArray(c)){
+      const [heading,picture,label,detail,...rest]=c
+      const t=site.transit[Number(node.key)]
+      if(!t)return node
+      const when=d=>d?.split('-').reverse().join('.')
+      const range=[when(t.date),t.endDate!==t.date&&when(t.endDate)].filter(Boolean).join(' – ')
+      return R.cloneElement(node,null,heading,enhance(picture),label,
+        range&&h('strong',{dir:'ltr',className:'ticket-day'},range),
+        (t.time||t.endTime)&&h('div',{className:'flight-time',dir:'ltr'},t.time,
+          t.time&&t.endTime&&art('M2 12H22M15 6L22 12L15 18'),t.endTime),
+        ...rest.map(enhance))
+    }
     if(node.type==='blockquote')return R.cloneElement(node,null,heart,c)
     if(p.className==='daystrip')return R.cloneElement(node,null,c.map((tab,i)=>R.cloneElement(tab,null,h('strong',null,'יום '+(site.days.findIndex(d=>d.date===book[i].date)+1)),h('small',null,quick?tab.props.children:book[i].city||tab.props.children))))
-    if(p.id==='travel')return h('section',{id:'travel',className:'trip-wrap tickets'},h('div',{className:'jheading'},h('span',null,'Bon voyage!'),h('h2',null,'יוצאים לדרך')),h('div',{className:'passes'},enhance(c)))
+    if(p.id==='travel')return h('section',{id:'travel',className:'trip-wrap tickets'},h('div',{className:'jheading'},h('span',{dir:'ltr'},'Bon voyage!'),h('h2',null,'יוצאים לדרך')),h('div',{className:'passes'},enhance(c)))
     return R.cloneElement(node,null,enhance(c))
   }
   return h('div',{className:className+' editorial',dir:'rtl',style,ref:host},bar,cover,gallery,...chapters.map(enhance))

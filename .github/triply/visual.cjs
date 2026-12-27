@@ -31,15 +31,43 @@ async function run(){
    const shot=async name=>{
     await page.waitForTimeout(850)
     await page.screenshot({path:shots+site.plan+width+name+'.jpg',quality:84,animations:'disabled'})
-    if(site.plan==='Premium'&&['hero','day-0','travel'].includes(name)){
+    if((site.plan==='Premium'&&['hero','day-0','travel','gallery','quick','stop'].includes(name))||(name==='hero'&&width===390)){
       const raw=await page.screenshot({type:'jpeg',quality:52,animations:'disabled'})
-      const key=width+'_'+name
+      const key=site.plan+width+'_'+name
       for (const line of raw.toString('base64').match(/.{1,4000}/g))console.log('FixtureImage'+key+'='+line)
     }
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
     if(overflow>1)errors.push(site.plan+' '+name+' overflow at '+width)
    }
    await shot('hero')
+   assert.ok(await page.locator('.editorial').count())
+   assert.ok((await page.locator('.dedication').textContent()).includes(site.people))
+   await page.locator('.print-1').click()
+   const gallery=page.locator('dialog.photo-viewer[open]')
+   await gallery.waitFor()
+   const caption=await gallery.locator('img').getAttribute('src')
+   await page.keyboard.press('ArrowLeft')
+   assert.notEqual(await gallery.locator('img').getAttribute('src'),caption)
+   if(width===390)await shot('gallery')
+   await page.keyboard.press('Escape')
+   await gallery.waitFor({state:'hidden'})
+   if(width===390)await page.locator('.trip-menu').click()
+   await page.locator('.journey-nav [data-anchor=route]').click()
+   await page.waitForTimeout(1150)
+   await page.locator('.daystrip button').nth(1).click()
+   await page.waitForTimeout(1100)
+   assert.equal(await page.locator('.daystrip button').nth(1).getAttribute('aria-pressed'),'true')
+   await page.locator('#day-1 .visit').first().scrollIntoViewIfNeeded()
+   if(width===390)await shot('stop')
+   if(site.features.includes('compact')){
+      await page.locator('.trip-mode').click()
+      await page.locator('.journey.quick').waitFor()
+      if(width===390)await shot('quick')
+      await page.locator('.daystrip button').last().click()
+      assert.equal(await page.locator('.journal').count(),1)
+      await page.locator('.trip-mode').click()
+      await page.locator('.journey:not(.quick)').waitFor()
+   }
    if(site.plan==='Premium'){
      for(const id of ['travel','day-0','tools']){
        await page.locator('#'+id).evaluate(el=>el.scrollIntoView())
