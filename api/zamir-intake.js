@@ -13,6 +13,7 @@ const LOGIN_COOKIE = '__Host-zamir-login';
 const recordId = value => typeof value === 'string' && /^(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|forms-\d{1,9})$/i.test(value) ? value : '';
 const METHODS = new Set([
   'getZamirStaffRecord', 'searchZamirStaffRecords', 'saveZamirStaffRecord', 'prepareZamirStaffAttachment', 'approveZamirPublicRecord', 'saveZamirDeclaration',
+  'manageZamirStaff',
 ]);
 const PUBLIC_METHODS = new Set(['saveZamirStaffRecord', 'prepareZamirStaffAttachment']);
 const TEMPLATE = readFileSync(join(__dirname, '_lib', 'zamir-intake-template.html'), 'utf8');

@@ -103,6 +103,53 @@
     :focus-visible { outline: 3px solid #639777; outline-offset: 2px; }
     nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 16px 0; }
     nav a { display: inline-flex; min-height: 44px; align-items: center; color: var(--brand); font-weight: 700; text-underline-offset: .25em; }
+    #manage-staff { margin-inline-start: auto; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+    #staff-nav:has(#manage-staff:not([hidden])) { gap: 9px; }
+    html:has(#staff-access[open]) { overflow: hidden; }
+    #staff-access {
+      width: min(540px, 100% - 24px); max-width: none; max-height: calc(100dvh - 28px);
+      padding: 0; border: 0; border-radius: 20px; overscroll-behavior: contain;
+      box-shadow: 0 16px 56px rgb(11 39 27 / .2), 0 2px 10px rgb(11 39 27 / .12);
+      --pad: clamp(16px, 4vw, 26px);
+    }
+    .access-header { display: flex; align-items: center; gap: 10px; background: var(--tint); color: var(--brand); padding: 10px var(--pad); }
+    .access-header h2 { font-size: clamp(1.15rem, 5vw, 1.35rem); }
+    #access-close { background: transparent; padding: 0; width: 44px; min-height: 44px; margin-inline: auto -10px; color: inherit; display: grid; place-items: center; }
+    #access-close:enabled:hover { background: #dcece1; }
+    .access-body { padding: 18px var(--pad) 20px; }
+    .access-body p { margin: 0 0 15px; }
+    .access-body .help { font-size: .95rem; line-height: 1.5; }
+    .access-body h3 { font-size: 1rem; margin: 22px 0 8px; }
+    .access-row { display: flex; align-items: center; gap: 10px; }
+    #access-form .access-row { margin-block-start: 6px; }
+    #access-email { margin: 0; min-width: 0; flex: 1; }
+    #access-email[aria-invalid=true] { border-color: var(--danger); }
+    #access-add { min-width: 110px; }
+    #staff-access :is(#access-error, #access-status):not(:empty) { margin: 12px 0 0; line-height: 1.45; font-size: .95rem; }
+    #access-status { color: var(--brand); font-weight: bold; overflow-wrap: anywhere; }
+    #access-status:empty { display: none; }
+    #access-list { list-style: none; margin: 0; padding: 0; }
+    #access-list li { min-height: 56px; padding-block: 5px; border-top: 1px solid var(--line); justify-content: space-between; }
+    #staff-access bdi { overflow-wrap: anywhere; min-width: 0; }
+    .access-owner { flex: none; background: var(--tint); color: var(--brand); padding: 6px 10px; font-weight: bold; font-size: .85rem; border-radius: 8px; }
+    .access-remove { background: transparent; color: var(--danger); padding: 8px 12px; min-height: 44px; }
+    .access-remove:enabled:hover { background: #fff0ef; }
+    #access-confirm h3 { margin-top: 0; font-size: 1.15rem; }
+    #access-target { display: block; font-weight: 700; margin-bottom: 12px; text-align: right; }
+    #access-revoke { background: var(--danger); color: white; }
+    #access-revoke:enabled:hover { background: #711b15; }
+    #access-retry { margin-top: 12px; }
+    #access-note { margin: 12px 0 0; font-size: .86rem; padding-top: 12px; border-top: 1px solid var(--line); }
+    @media (max-width: 575px) {
+      #staff-nav:has(#manage-staff:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; }
+      #staff-nav button { padding-inline: 6px; }
+      #manage-staff { grid-column: 1 / -1; margin: 0; }
+    }
+    @media (max-width: 430px) {
+      #access-form .access-row { display: grid; gap: 8px; }
+      #access-list li { font-size: .93rem; }
+      .access-owner { padding-inline: 7px; }
+    }
     #staff-fields { display: grid; gap: 16px; }
     #staff-fields .card { scroll-margin-block-start: 14px; }
     .file-box legend { padding: 0 5px; }
@@ -222,6 +269,10 @@
     <nav id="staff-nav" aria-label="ניווט צוות">
       <button type="button" class="secondary" id="new-form">יצירת טופס חדש</button>
       <button type="button" class="secondary" id="search-button">חיפוש במאגר</button>
+      <button type="button" class="secondary" id="manage-staff" aria-haspopup="dialog" aria-controls="staff-access" hidden>
+        <svg class="calendar-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 5a3.5 3.5 0 0 1 0 6.5M19 14.5a5 5 0 0 1 3 4.5v1"/></svg>
+        ניהול הרשאות צוות
+      </button>
     </nav>
     <section class="card screen" id="search-screen" hidden aria-labelledby="search-heading">
       <h2 id="search-heading" tabindex="-1">חיפוש במאגר</h2>
@@ -328,6 +379,44 @@
     <div class="calendar-actions">
       <button id="calendar-today" type="button">היום</button>
       <button id="calendar-clear" type="button">ניקוי</button>
+    </div>
+  </dialog>
+  <dialog id="staff-access" aria-labelledby="access-title">
+    <div class="access-header">
+      <h2 id="access-title" tabindex="-1" autofocus>ניהול הרשאות צוות</h2>
+      <button type="button" id="access-close" aria-label="סגירה">
+        <svg class="calendar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <div class="access-body">
+      <div id="access-main">
+        <p class="help" id="access-info">אנשי הצוות יכולים לחפש לקוחות במאגר, לצפות בהסכמים ולערוך אותם.</p>
+        <form id="access-form" novalidate>
+          <label for="access-email">כתובת המייל של חשבון Google</label>
+          <div class="access-row">
+            <input type="email" class="control" id="access-email" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr"
+              required maxlength="254" placeholder="name@gmail.com" aria-describedby="access-info access-error">
+            <button class="primary" type="submit" id="access-add">מתן גישה</button>
+          </div>
+        </form>
+      </div>
+      <div id="access-confirm" hidden>
+        <h3>להסיר את הגישה לחשבון הזה?</h3>
+        <bdi id="access-target" dir="ltr"></bdi>
+        <p class="help">הגישה לממשק הצוות תיחסם מיד. ההסכמים והפרטים שנשמרו במאגר יישארו כפי שהם.</p>
+        <div class="actions">
+          <button type="button" id="access-revoke">הסרת גישה</button>
+          <button type="button" id="access-cancel" class="secondary">ביטול</button>
+        </div>
+      </div>
+      <p id="access-status" role="status" aria-atomic="true"></p>
+      <p id="access-error" class="status" role="alert"></p>
+      <button type="button" id="access-retry" class="secondary" hidden>טעינה מחדש</button>
+      <section id="access-members" hidden aria-labelledby="access-heading">
+        <h3 id="access-heading">חשבונות עם גישה <span id="access-count"></span></h3>
+        <ul id="access-list"></ul>
+      </section>
+      <p class="help" id="access-note">הרשאות לקבצים ולתיקיות ב־Google Drive מנוהלות בנפרד.</p>
     </div>
   </dialog>
   <dialog id="declaration-dialog" aria-labelledby="declaration-editor-heading">
@@ -577,6 +666,13 @@
 
     async function rpc(method, ...args) {
       if (config.preview) {
+        if (method === 'manageZamirStaff') {
+          const [action, email] = args;
+          const emails = config.previewStaff ??= [];
+          if (action === 'add') emails.push(email);
+          if (action === 'remove') emails.splice(emails.indexOf(email), 1);
+          return {ok: true, owner: 'owner@example.com', emails: emails.slice().sort()};
+        }
         if (method === 'saveZamirDeclaration') return {ok: true, signing: {...config.signing, terms: args[0].trim(), version: crypto.randomUUID()}};
         if (method === 'stageAttachment') return {reference: crypto.randomUUID()};
         if (method === 'searchZamirStaffRecords') return {total: 0, results: []};
@@ -610,6 +706,147 @@
       const uploaded = await transfer.json();
       return uploaded.data || {error: uploaded.error || 'לא ניתן להעלות את הקובץ כרגע.'};
     }
+    function setupStaffAccess() {
+      if (config.publicForm || config.canManageStaff !== true) return;
+      const launch = byId('manage-staff');
+      const dialog = byId('staff-access');
+      const email = byId('access-email');
+      const status = byId('access-status');
+      const error = byId('access-error');
+      const members = byId('access-members');
+      const list = byId('access-list');
+      const retry = byId('access-retry');
+      const close = byId('access-close');
+      const cancel = byId('access-cancel');
+      const revoke = byId('access-revoke');
+      let pending = false, roster, target, previousFocus, generation = 0;
+
+      function feedback(message = '', failure = '') {
+        status.textContent = message;
+        error.textContent = failure;
+        email.removeAttribute('aria-invalid');
+      }
+      function showConfirmation(address = '') {
+        target = address;
+        byId('access-target').textContent = target;
+        byId('access-confirm').hidden = !target;
+        byId('access-main').hidden = Boolean(target);
+        members.hidden = Boolean(target) || !roster;
+        feedback();
+        if (target) cancel.focus();
+      }
+      function renderRoster(data) {
+        roster = data;
+        list.replaceChildren();
+        byId('access-count').textContent = '(' + (1 + data.emails.length) + ')';
+        for (const address of [data.owner, ...data.emails]) {
+          const row = node('li', '', 'access-row');
+          const label = node('bdi', address);
+          label.dir = 'ltr';
+          row.append(label);
+          if (address === data.owner) row.append(node('span', 'חשבון ראשי', 'access-owner'));
+          else {
+            const remove = button('הסרה', 'access-remove');
+            remove.setAttribute('aria-label', 'הסרת גישה עבור ' + address);
+            remove.onclick = () => {
+              if (pending) return;
+              previousFocus = remove;
+              showConfirmation(address);
+            };
+            row.append(remove);
+          }
+          list.append(row);
+        }
+        members.hidden = false;
+      }
+      function setPending(action) {
+        pending = Boolean(action);
+        close.disabled = pending && action !== 'list';
+        cancel.disabled = revoke.disabled = pending;
+        email.readOnly = close.disabled;
+        byId('access-add').disabled = pending || !roster;
+        for (const remove of list.querySelectorAll('button')) remove.disabled = pending;
+      }
+      async function request(action, address) {
+        if (pending) return;
+        const attempt = ++generation;
+        setPending(action);
+        retry.hidden = true;
+        feedback(action === 'list' ? 'טוענים את רשימת הצוות…' : action === 'add' ? 'מוסיפים את החשבון…' : 'מסירים את הגישה…');
+        try {
+          const data = await rpc('manageZamirStaff', action, ...(address ? [address] : []));
+          if (attempt !== generation || !dialog.open) return;
+          if (data?.owner && Array.isArray(data.emails)) {
+            showConfirmation();
+            renderRoster(data);
+          } else if (!data?.error) throw new Error('Invalid roster');
+          if (data.error) {
+            feedback('', data.error);
+            retry.hidden = Boolean(roster);
+          } else if (action === 'add') {
+            email.value = '';
+            feedback('הגישה נוספה לחשבון ' + address);
+          } else if (action === 'remove') {
+            feedback('הגישה הוסרה מהחשבון ' + address);
+          }
+        } catch (_) {
+          if (attempt !== generation || !dialog.open) return;
+          roster = null;
+          showConfirmation();
+          feedback('', action === 'list' ? 'לא הצלחנו לטעון את הרשימה. אפשר לנסות שוב.' :
+            'לא התקבל אישור לשינוי. יש לטעון את הרשימה מחדש כדי לבדוק אם נשמר.');
+          retry.hidden = false;
+        } finally {
+          if (attempt === generation) {
+            setPending();
+            if (!retry.hidden) retry.focus();
+            else if (target) cancel.focus();
+            else if (action !== 'list') byId('access-title').focus();
+          }
+        }
+      }
+      launch.hidden = false;
+      launch.onclick = () => {
+        if (busy || dialog.open) return;
+        dialog.showModal();
+        request('list');
+      };
+      close.onclick = () => dialog.close();
+      dialog.onclose = () => {
+        generation++;
+        roster = previousFocus = null;
+        list.replaceChildren();
+        email.value = '';
+        retry.hidden = true;
+        showConfirmation();
+        setPending();
+      };
+      cancel.onclick = () => { showConfirmation(); previousFocus?.focus(); };
+      dialog.oncancel = event => {
+        if (close.disabled || target) event.preventDefault();
+        if (!pending && target) cancel.click();
+      };
+      revoke.onclick = () => { if (target) request('remove', target); };
+      retry.onclick = () => request('list');
+      email.oninput = () => { if (!pending && roster) feedback(); };
+      byId('access-form').onsubmit = event => {
+        event.preventDefault();
+        if (pending || !roster || target) return;
+        const address = email.value.trim().toLowerCase();
+        let message = '';
+        if (!email.validity.valid || !/^[^\s@,]+@[^\s@,]+\.[a-z]{2,}$/.test(address)) message = 'יש להזין כתובת מייל מלאה ותקינה.';
+        else if (address === roster.owner) message = 'לחשבון הראשי תמיד יש גישה.';
+        else if (roster.emails.includes(address)) message = 'לחשבון הזה כבר יש גישה.';
+        if (message) {
+          feedback('', message);
+          email.setAttribute('aria-invalid', 'true');
+          email.focus();
+          return;
+        }
+        request('add', address);
+      };
+    }
+
     function digitsOnly(control, length) {
       const digits = value => value.replace(/[^0-9]/g, '');
       control.addEventListener('input', () => { control.value = digits(control.value).slice(0, length); });
@@ -1714,6 +1951,7 @@
     byId('logout-form').hidden = !config.hosted || config.publicForm;
     byId('staff-login').hidden = !config.publicForm;
     byId('staff-nav').hidden = Boolean(config.publicForm);
+    setupStaffAccess();
     byId('again').hidden = Boolean(config.publicForm);
     byId('intake-audience').hidden = Boolean(config.publicForm);
     byId('trial-message').hidden = !config.trial;
