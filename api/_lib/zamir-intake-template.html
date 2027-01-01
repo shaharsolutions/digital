@@ -176,11 +176,8 @@
     .summary dd { margin: 4px 0 0; font-weight: 700; white-space: pre-line; text-align: right; line-height: 1.45; }
     @media (max-width: 370px) { .summary { grid-template-columns: 1fr; } }
     .screen { margin-block-start: 16px; }
-    .result-list, .attachment-list { list-style: none; padding: 0; }
-    .result-list li { border-block-start: 1px solid var(--line); padding-block: 12px; }
-    .result-list p { margin: 4px 0; }
-    .result-list .actions { margin-block-start: 6px; }
-    .result-list a, .attachment-list a, dialog a { color: var(--brand); display: inline-flex; align-items: center; min-height: 44px; }
+    .attachment-list { list-style: none; padding: 0; }
+    .attachment-list a, dialog a { color: var(--brand); display: inline-flex; align-items: center; min-height: 44px; }
     .attachment-list li { display: grid; gap: 4px; padding-block: 7px; border-block-start: 1px solid var(--line); }
     .attachment-list .actions { gap: 6px; margin-block-start: 0; }
     .attachment-list .file-preview { margin: 0; }
@@ -252,6 +249,92 @@
       .trial { margin-block-end: 17px; }
     }
     @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+    .reg-icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; fill:none; flex:none; }
+    #staff-nav { margin:14px 0; }
+    #staff-nav button { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+    #staff-nav button[aria-current=page] { background: var(--brand); color: white; border-color: var(--brand); }
+    #staff-nav button[aria-current=page]:hover {background:var(--brand-hover);}
+    #search-screen { padding: 22px 24px 18px; margin-top: 14px; box-shadow: 0 3px 12px #1c4d3510; }
+    .reg-title, .reg-heading { display:flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #reg-total, #search-status { color:var(--muted); font-size: .925rem; }
+    #search-form { display:flex; gap:10px; margin-top:16px; }
+    .reg-box { min-width:0; flex:1; display:flex; gap: 10px; align-items:center; padding-inline-start:13px; border:1px solid #aabeb2; border-radius:10px; color: var(--muted); }
+    .reg-box:focus-within { box-shadow: 0 0 0 3px #2880571a; border-color:#317052; }
+    #query { min-width:0; flex:1; height:46px; padding:0 0 0 8px; font:inherit; appearance:none; -webkit-appearance:none; color:var(--ink); border:0; outline:0; background:transparent; text-align:right; }
+    #query::placeholder { color:#586d61; opacity:1; }
+    #query::-webkit-search-cancel-button {display:none;}
+    #reg-clear { display:grid; place-items:center; border:0; padding:0; width:44px; min-height:44px; color:var(--muted); background:transparent; }
+    #reg-clear:hover, #reg-clear:focus-visible {color:var(--ink); background:var(--tint);}
+    #search-submit { min-width:95px; }
+    .reg-heading { margin:24px 0 11px; }
+    .reg-heading h3 { margin:0; font-size:1.0625rem; }
+    #reg-grid {border:1px solid #dbe6de; border-radius:12px; overflow:hidden;}
+    .reg-line { display:grid; align-items:center; grid-template-columns: .85fr 1.22fr 1.18fr 1.05fr 144px; gap:8px; padding:9px 13px; }
+    .reg-columns { padding-block:11px; background:var(--tint); font-size:.91rem; color:#345643; font-weight:bold; }
+    #search-results { list-style:none; padding:0; margin:0; }
+    #search-results li { border-top:1px solid #e1e9e3; min-height:62px; transition:background-color .12s; cursor:pointer; }
+    #search-results li:hover, #search-results li:focus-within {background:#f6faf7;}
+    #search-results li > * { min-width:0; overflow-wrap:anywhere; }
+    #search-results .reg-dog {font-size:1.0625rem; color:var(--brand);}
+    .reg-stamp, .reg-phone {text-align:right; font-variant-numeric:tabular-nums; font-size:.96rem; white-space:nowrap;}
+    .reg-stamp {display:grid; gap:3px;}
+    .reg-stamp small { color:var(--muted); font-size:.83rem; }
+    .reg-tools {display:flex; justify-content:flex-end; align-items:center; gap:4px;}
+    #search-results :is(button,a) {color:var(--brand); white-space:nowrap; min-height:39px; padding:5px 10px; font-size:.922rem; border-radius:8px;}
+    #search-results .reg-open {padding-inline:7px;background:#eaf3ed; border-color:#d9e8dd;}
+    #search-results .reg-open:hover { background:#d8ebdf; border-color:#bfdbca; }
+    #search-results .reg-sheet {display:grid; min-width:38px; padding:0; place-items:center; border:0; background:transparent; color:var(--muted); }
+    #search-results .reg-sheet:hover { color:var(--brand); background:#e6efe8; }
+    #reg-more { margin:16px auto 0; display:flex; align-items:center; gap:10px; justify-content:center; min-height:44px; }
+    #reg-empty { text-align:center; padding:25px 8px 15px; border-top:1px solid var(--line); }
+    #reg-empty p {color:var(--muted); margin:8px 0 18px;}
+    .reg-hidden {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;}
+    #search-results mark { background:#ffeaa4; color:inherit; border-radius:2px;}
+    @media (max-width:735px) {
+      #search-screen {padding:18px 16px;}
+      .reg-line {grid-template-columns:.81fr 1fr 1.1fr 1fr 133px; gap:5px; padding-inline:9px;}
+      #search-results :is(button,a) {padding:4px 7px;}
+      #staff-nav button {padding-inline:10px;}
+    }
+    @media (max-width:660px) {
+      #staff-nav:has(#manage-staff:not([hidden])) {display:grid; grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+      #staff-nav button {padding:6px 3px; gap:6px; font-size:.96rem; min-height:44px;}
+      #manage-staff {grid-column:1/-1; margin:0;}
+      #search-screen {margin-top:10px; padding:17px 13px; border-radius:15px;}
+      #search-form {margin-top:13px; gap:6px;}
+      .reg-box {padding-inline-start:9px;gap:6px;}
+      .reg-box .reg-icon {width:18px;height:18px;}
+      #search-submit {padding-inline:13px; min-width:0;}
+      #reg-total,#search-status {font-size:.875rem;}
+      .reg-heading {margin:20px 0 10px;}
+      .reg-heading h3 {font-size:1rem;}
+      #reg-grid {border:none;border-radius:0;}
+      .reg-columns {display:none;}
+      #search-results li {grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"dog stamp" "owner tools" "phone tools"; gap:4px 6px; padding:12px 2px;}
+      #search-results .reg-dog {grid-area:dog; font-size:1.14rem;}
+      .reg-owner {grid-area:owner;}
+      .reg-phone {grid-area:phone; font-size:.95rem; color:var(--muted);}
+      .reg-stamp {grid-area:stamp; display:flex; flex-direction:row-reverse; gap:7px; justify-content:flex-end; color:var(--muted); font-size:.875rem;}
+      .reg-stamp small {font-size:inherit;}
+      .reg-tools {grid-area:tools; gap:0;}
+      #search-results :is(button,a) {min-height:44px; font-size:.9rem;}
+      #search-results .reg-sheet {min-width:42px; margin-inline-end:-6px;}
+      #reg-more {width:100%; margin-top:5px;}
+    }
+    @media (max-width:380px) {
+      #staff-nav button {font-size:.875rem;}
+      #staff-nav #new-form svg {display:none;}
+      .reg-tools {flex-wrap:wrap;}
+      #search-results :is(button,a) {padding:3px 6px; font-size:.875rem;}
+      .reg-phone {font-size:.88rem;}
+      #reg-total, #search-status {font-size:.84rem;}
+    }
+    #search-results a { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; font-weight:700; border:1px solid transparent; }
+    #search-results .reg-stamp { overflow-wrap:anywhere; white-space:normal; }
+    #search-results .reg-phone { white-space:normal; }
+    #search-results .reg-tools { flex-wrap:nowrap; }
+    #reg-retry { margin-block-end:8px; }
+    @media (max-width:660px) { #reg-total, #search-status {text-align:left;} }
   </style>
 </head>
 <body>
@@ -267,22 +350,49 @@
     </header>
     <p class="trial" id="trial-message" hidden>סביבת בדיקה · השתמשו בפרטי דוגמה בלבד</p>
     <nav id="staff-nav" aria-label="ניווט צוות">
-      <button type="button" class="secondary" id="new-form">יצירת טופס חדש</button>
-      <button type="button" class="secondary" id="search-button">חיפוש במאגר</button>
+      <button type="button" class="secondary" id="new-form"><svg class="reg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>יצירת טופס חדש</button>
+      <button type="button" class="secondary" id="search-button" aria-controls="search-screen"><svg class="reg-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3.2"/><path d="M4 5.5v13c0 4.2 16 4.2 16 0v-13M4 12c0 4.2 16 4.2 16 0"/></svg>הצגת המאגר</button>
       <button type="button" class="secondary" id="manage-staff" aria-haspopup="dialog" aria-controls="staff-access" hidden>
         <svg class="calendar-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 5a3.5 3.5 0 0 1 0 6.5M19 14.5a5 5 0 0 1 3 4.5v1"/></svg>
         ניהול הרשאות צוות
       </button>
     </nav>
     <section class="card screen" id="search-screen" hidden aria-labelledby="search-heading">
-      <h2 id="search-heading" tabindex="-1">חיפוש במאגר</h2>
+      <div class="reg-title">
+        <h2 id="search-heading" tabindex="-1">מאגר האורחים</h2>
+        <span class="reg-size" id="reg-total"></span>
+      </div>
       <form id="search-form" role="search">
-        <label for="query">שם הבעלים, שם הכלב, מספר טלפון או תעודת זהות</label>
-        <input class="control" id="query" type="search" maxlength="200" autocomplete="off" required dir="auto">
-        <div class="actions"><button class="primary" id="search-submit">חיפוש</button></div>
+        <div class="reg-box">
+          <svg class="reg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg>
+          <input id="query" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" aria-label="חיפוש בכל המאגר לפי שם הכלב, שם הבעלים, טלפון או תעודת זהות" placeholder="חיפוש לפי שם הכלב, שם הבעלים, טלפון או תעודת זהות" aria-controls="search-results">
+          <button type="button" id="reg-clear" aria-label="ניקוי החיפוש" title="ניקוי החיפוש" hidden>
+            <svg class="reg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg>
+          </button>
+        </div>
+        <button class="primary" id="search-submit">חיפוש</button>
       </form>
-      <p id="search-status" role="status"></p>
-      <ul id="search-results" class="result-list"></ul>
+      <div class="reg-heading" role="status" aria-live="polite" aria-atomic="true">
+        <h3 id="reg-label">רשומות אחרונות</h3>
+        <span id="search-status"></span>
+      </div>
+      <div id="reg-grid" hidden>
+        <div class="reg-line reg-columns" aria-hidden="true">
+          <span>שם הכלב</span><span>שם הבעלים</span><span>טלפון נייד</span><span>תאריך שליחה</span><span></span>
+        </div>
+        <ul id="search-results" aria-labelledby="reg-label"></ul>
+      </div>
+      <p id="reg-blank" class="help" hidden>עדיין אין רשומות במאגר.</p>
+      <button type="button" class="secondary" id="reg-retry" hidden>ניסיון נוסף</button>
+      <template id="registry-icon"><svg viewBox="0 0 24 24" class="reg-icon" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M4 9.5h16M4 14.5h16M11 10v10"/></svg></template>
+      <div id="reg-empty" hidden>
+        <strong>לא נמצאו תוצאות</strong>
+        <p>נסו שם אחר או כמה ספרות ממספר הטלפון.</p>
+        <button class="secondary" type="button" id="reg-reset">חזרה לרשומות האחרונות</button>
+      </div>
+      <button class="secondary" id="reg-more" type="button" hidden>
+        <span></span><svg class="reg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
     </section>
     <section id="record-login" class="screen card" hidden aria-labelledby="record-login-heading">
       <h2 id="record-login-heading" tabindex="-1">צפייה בהסכם השמור</h2>
@@ -335,6 +445,7 @@
         </div>
         <div class="actions">
           <button type="button" class="primary" id="edit-record" aria-describedby="edit-hint">עריכת הטופס</button>
+          <button type="button" class="secondary" id="back-registry" hidden>חזרה למאגר</button>
           <button type="button" class="secondary" id="again" hidden>יצירת טופס חדש</button>
         </div>
       </div>
@@ -1431,6 +1542,10 @@
     }
 
     function showScreen(screen, heading) {
+      for (const [buttonId, id] of [['new-form','intake-screen'], ['search-button','search-screen']]) {
+        if (screen === id && !(id === 'intake-screen' && selectedRecord)) byId(buttonId).setAttribute('aria-current', 'page');
+        else byId(buttonId).removeAttribute('aria-current');
+      }
       for (const id of screens) byId(id).hidden = id !== screen;
       byId('navigation-error').textContent = '';
       byId('navigation-status').textContent = '';
@@ -1512,13 +1627,6 @@
     }
 
     for (const id of ['again', 'new-form']) byId(id).onclick = beginNew;
-    byId('search-button').onclick = () => {
-      if (!allowLeave()) return;
-      navigation++;
-      resetIntake();
-      path();
-      showScreen('search-screen', 'query');
-    };
 
     // Show the submitted values immediately, including fields only available in
     // the editor (for example owner ID). Keep legacy, read-only fields as well.
@@ -1696,48 +1804,193 @@
 
     byId('cancel-edit').onclick = () => showRecord(selectedRecord?.id);
 
-    byId('search-form').addEventListener('submit', async event => {
-      event.preventDefault();
-      const query = byId('query').value.trim();
-      if (!query) return;
-      const sequence = ++searchSequence;
-      const status = byId('search-status');
-      const submit = byId('search-submit');
-      submit.disabled = true;
-      status.textContent = 'מחפש במאגר…';
-      byId('search-results').replaceChildren();
-      try {
-        const result = await rpc('searchZamirStaffRecords', query);
-        if (sequence !== searchSequence) return;
-        if (result.error) throw new Error(result.error);
-        status.textContent = result.total ? 'נמצאו ' + result.total + ' תוצאות.' +
-          (result.total > result.results.length ? ' מוצגות ' + result.results.length + ' תוצאות. צמצמו את החיפוש כדי לראות התאמות נוספות.' : '')
-          : 'לא נמצאו תוצאות. נסו לחפש לפי פרט אחר.';
-        byId('search-results').replaceChildren(...result.results.map(record => {
-          const item = node('li');
-          const owner = node('p', [record.owner, record.phone, record.key, displayTimestamp(record.timestamp)].filter(Boolean).join(' · '));
-          const controls = node('div', '', 'actions');
-          if (record.id) {
-            const open = button('פתיחת הטופס');
-            open.onclick = () => showRecord(record.id);
-            controls.append(open);
-          }
-          if (record.registryUrl?.startsWith('https://docs.google.com/spreadsheets/')) {
-            const link = node('a', 'פתיחת שורה במאגר');
-            link.href = record.registryUrl;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            controls.append(link);
-          }
-          item.append(node('strong', record.dog), owner, controls);
-          return item;
-        }));
-      } catch (error) {
-        if (sequence === searchSequence) status.textContent = 'החיפוש לא הושלם. נסו שוב.';
-      } finally {
-        if (sequence === searchSequence) submit.disabled = false;
+    let registryChanged = false;
+    function setupRegistry() {
+      if (config.publicForm) return;
+      const input = byId('query'), list = byId('search-results'), status = byId('search-status');
+      const more = byId('reg-more'), clear = byId('reg-clear'), retry = byId('reg-retry');
+      const grid = byId('reg-grid'), empty = byId('reg-empty'), back = byId('back-registry');
+      const narrow = window.matchMedia('(max-width: 660px)');
+      const desktopHint = input.placeholder;
+      const fitHint = () => { input.placeholder = narrow.matches ? 'שם, טלפון או ת״ז' : desktopHint; };
+      fitHint();
+      narrow.addEventListener('change', fitHint);
+      let timer, anchor, lastButton, prevScroll = 0, inFlight;
+      let shown = 0;
+      const format = count => count.toLocaleString('he-IL');
+      const phoneText = value => String(value || '').replace(/^(\d{3})(\d{7})$/, '$1-$2');
+      function cell(tag, className, label, text, query) {
+        const item = node(tag, '', className);
+        item.append(node('span', label + ' ', 'reg-hidden'));
+        const value = String(text || 'לא צוין');
+        const at = query ? value.toLowerCase().indexOf(query.toLowerCase()) : -1;
+        if (at < 0) item.append(value);
+        else item.append(value.slice(0, at), node('mark', value.slice(at, at + query.length)), value.slice(at + query.length));
+        return item;
       }
-    });
+      function registryRow(record, query) {
+        const row = node('li', '', 'reg-line');
+        const dog = cell('strong', 'reg-dog', 'שם הכלב', record.dog, query);
+        const owner = cell('span', 'reg-owner', 'שם הבעלים', record.owner, query);
+        const phone = cell('bdi', 'reg-phone', 'טלפון נייד', phoneText(record.phone), query);
+        phone.dir = record.phone ? 'ltr' : 'rtl';
+        const [date, time] = displayTimestamp(record.timestamp).split(/[, ]+/);
+        const stamp = node('span', '', 'reg-stamp');
+        stamp.append(node('span', 'תאריך שליחה ', 'reg-hidden'), node('bdi', date || 'לא צוין'));
+        if (time) stamp.append(node('small', time.slice(0, 5)));
+        const tools = node('div', '', 'reg-tools');
+        const name = [record.dog, record.owner].filter(Boolean).join(' · ');
+        let primary;
+        if (record.id) {
+          const open = button('פתיחת הטופס', 'reg-open');
+          open.setAttribute('aria-label', 'פתיחת הטופס של ' + name);
+          open.onclick = () => {
+            lastButton = open;
+            prevScroll = window.scrollY;
+            back.hidden = false;
+            showRecord(record.id);
+          };
+          tools.append(open);
+          primary = open;
+        }
+        if (record.registryUrl?.startsWith('https://docs.google.com/spreadsheets/')) {
+          const link = node('a', '', record.id ? 'reg-sheet' : 'reg-open');
+          link.href = record.registryUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.title = 'פתיחת שורה במאגר';
+          link.setAttribute('aria-label', link.title + ' · ' + name);
+          if (record.id) link.append(byId('registry-icon').content.cloneNode(true));
+          else link.textContent = 'פתיחת השורה';
+          tools.append(link);
+          primary ||= link;
+        }
+        if (primary) row.onclick = event => {
+          if (!event.target.closest('button,a') && !window.getSelection()?.toString()) primary.click();
+        };
+        row.append(dog, owner, phone, stamp, tools);
+        return row;
+      }
+      function cancelLookup() {
+        clearTimeout(timer);
+        searchSequence++;
+        inFlight = undefined;
+        list.removeAttribute('aria-busy');
+      }
+      async function load(append = false) {
+        const query = input.value.trim();
+        if (config.publicForm || byId('search-screen').hidden || inFlight === query) return;
+        cancelLookup();
+        const sequence = searchSequence;
+        inFlight = query;
+        list.setAttribute('aria-busy', 'true');
+        status.textContent = append ? 'טוען רשומות נוספות…' : query ? 'מחפש במאגר…' : 'טוען רשומות…';
+        retry.hidden = true;
+        more.disabled = true;
+        const offset = append ? shown : 0;
+        try {
+          const result = await rpc('searchZamirStaffRecords', query, {offset, anchor: append ? anchor : undefined});
+          if (sequence !== searchSequence) return;
+          if (result.error || !Array.isArray(result.results) || !Number.isSafeInteger(result.total) ||
+              (!query && !config.preview && !Number.isSafeInteger(result.anchor))) {
+            throw new Error('Registry unavailable');
+          }
+          anchor = result.anchor;
+          const items = result.results.map(record => registryRow(record, query));
+          if (append) list.append(...items);
+          else list.replaceChildren(...items);
+          shown = offset + items.length;
+          if (!query) byId('reg-total').textContent = format(result.total) + ' רשומות במאגר';
+          const remaining = result.total - shown;
+          status.textContent = remaining > 0 ? 'מוצגות ' + format(shown) + ' מתוך ' + format(result.total)
+            : !query ? '' : result.total === 1 ? 'תוצאה אחת' : result.total ? 'נמצאו ' + format(result.total) + ' תוצאות' : '';
+          grid.hidden = !shown;
+          empty.hidden = !!shown || !query;
+          byId('reg-blank').hidden = !!shown || !!query;
+          more.hidden = remaining <= 0 || !items.length;
+          more.firstElementChild.textContent = remaining === 1 ? 'הצגת רשומה נוספת' : 'הצגת עוד ' + Math.min(10, remaining) + ' רשומות';
+          if (append && items.length) {
+            const target = items[0].querySelector('button,a');
+            target?.focus({preventScroll: true});
+            target?.scrollIntoView({block: 'nearest'});
+          }
+        } catch (_) {
+          if (sequence !== searchSequence) return;
+          status.textContent = 'הטעינה נכשלה. נסו שוב או רעננו את הדף.';
+          retry.hidden = false;
+          retry.onclick = () => load(append);
+        } finally {
+          if (sequence === searchSequence) {
+            list.removeAttribute('aria-busy');
+            inFlight = undefined;
+            more.disabled = false;
+          }
+        }
+      }
+      function restart(delay = 0) {
+        cancelLookup();
+        lastButton = undefined;
+        back.hidden = true;
+        registryChanged = false;
+        clear.hidden = !input.value;
+        const searching = !!input.value.trim();
+        byId('reg-label').textContent = searching ? 'תוצאות חיפוש' : 'רשומות אחרונות';
+        status.textContent = searching ? 'מחפש במאגר…' : 'טוען רשומות…';
+        shown = 0;
+        list.replaceChildren();
+        grid.hidden = empty.hidden = more.hidden = retry.hidden = byId('reg-blank').hidden = true;
+        if (delay) timer = setTimeout(() => load(), delay);
+        else return load();
+      }
+      input.oninput = () => restart(input.value.trim() ? 360 : 0);
+      input.onkeydown = event => {
+        if (event.key === 'Escape') { event.preventDefault(); clear.click(); }
+      };
+      clear.onclick = byId('reg-reset').onclick = () => {
+        input.value = '';
+        input.focus({preventScroll: true});
+        return restart();
+      };
+      byId('search-form').onsubmit = event => {
+        event.preventDefault();
+        input.blur();
+        if (inFlight !== input.value.trim()) return restart();
+      };
+      more.onclick = () => load(true);
+      byId('search-button').onclick = () => {
+        if (!allowLeave()) return;
+        navigation++;
+        resetIntake();
+        path();
+        showScreen('search-screen', 'search-heading');
+        input.value = '';
+        byId('reg-total').textContent = '';
+        return restart();
+      };
+      back.onclick = () => {
+        if (!allowLeave()) return;
+        navigation++;
+        resetIntake();
+        path();
+        showScreen('search-screen', 'search-heading');
+        if (!registryChanged && lastButton?.isConnected) {
+          window.scrollTo(0, prevScroll);
+          lastButton.focus({preventScroll: true});
+          lastButton.scrollIntoView({block: 'nearest'});
+        } else restart();
+      };
+      for (const id of ['new-form', 'again']) byId(id).addEventListener('click', () => {
+        if (!byId('intake-screen').hidden && !selectedRecord) {
+          cancelLookup();
+          back.hidden = true;
+          input.value = '';
+          shown = 0;
+          list.replaceChildren();
+          lastButton = undefined;
+        }
+      });
+    }
+    setupRegistry();
 
     form.addEventListener('input', event => {
       if (!event.target.name) return;
@@ -1879,6 +2132,7 @@
       }
       const sequence = ++navigation;
       const id = config.publicForm ? payload.requestId : result.id;
+      registryChanged = true;
       const heading = selectedRecord ? 'השינויים נשמרו' : config.publicForm ? 'הטופס נשלח לפנסיון' : 'הטופס נשמר';
       const details = selectedRecord ? selectedRecord.details : [
         {title: 'שם מלא של החותם', value: payload.signature.name},
