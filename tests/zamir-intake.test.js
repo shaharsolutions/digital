@@ -1,45 +1,68 @@
+'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {createZamirHandler} = require('../api/zamir-intake');
-const origin = 'https://shaharsolutions.com';
-const guestKey = 'a'.repeat(64);
+const redirect = require('../api/zamir-intake');
+const routes = require('../vercel.json');
+const home = 'https://zamirdog.co.il/form/';
+const uuid = '00000000-0000-4000-8000-000000000000';
 
-function site(key) {
-  const calls = [];
-  const handler = createZamirHandler({guestKey:key, relayUrl:'https://script.google.com/macros/s/test/exec',
-    request: async (_, init) => {
-      const input = JSON.parse(init.body);
-      calls.push(input);
-      return {ok:true, json:async () => input.session === 'expired' ? {status:401} :
-        {status:200, data:input.action === 'page' ? {locked:false,items:[]} : {ok:true}}};
-    }});
-  async function run(cookie = '', method = 'GET', from = origin) {
-    const res = {headers:{}, setHeader(k,v){ this.headers[k]=v;return this; }, status(n){ this.code=n;return this; },
-      send(value){ this.content=value; }, json(value){ this.content=value; }};
-    await handler({method,headers:{host:new URL(origin).host,origin:from,cookie},
-      body:{method:'resumeZamirStaff',args:[]}},res);
-    return res;
-  }
-  return {run,calls};
+function request(query = {}, method = 'GET') {
+  const headers = {};
+  const res = {
+    setHeader(name, value) { headers[name.toLowerCase()] = value; },
+    end(body) { this.body = body; }
+  };
+  redirect({query, method, get body() { throw Error('Unexpected body read'); }}, res);
+  return {status: res.statusCode, headers, body: res.body};
 }
 
-test('Temporary mode supports fresh and expired browsers, then closes without accepting guest cookies', async()=>{
-  const {run,calls} = site(guestKey);
-  const page = await run();
-  assert.match(page.content, /"guest":true/);
-  assert.ok(!page.content.includes(guestKey));
-  const cookie = page.headers['Set-Cookie'][0].split(';')[0];
-  assert.equal((await run(cookie,'POST')).code,200);
-  assert.equal(calls[0].guest, calls[1].guest);
-  assert.equal((await run(cookie,'POST','https://example.test')).code,403);
-  assert.equal((await run('','POST')).code,401);
-  await run();
-  assert.notEqual(calls[2].guest,calls[0].guest);
-  assert.match((await run('__Host-zamir-session=expired')).content, /"guest":true/);
-  assert.match((await run('__Host-zamir-session=active')).content, /"guest":false/);
-  assert.equal(calls.at(-1).guestKey,undefined);
-  const closed = site('');
-  assert.match((await closed.run(cookie)).content,/google-sign-in/);
-  assert.equal((await closed.run(cookie,'POST')).code,401);
-  assert.equal(closed.calls.length,0);
+test('all former page paths reach the same handler with no template dependency', () => {
+  for (const source of ['/zamirdogs', '/zamirdogs/', '/zamirdogs/index.html', '/zamirdogs/notice.html']) {
+    assert.equal(routes.rewrites.find(r => r.source === source)?.destination, '/api/zamir-intake');
+    assert.ok(!routes.redirects.some(r => r.source === source));
+  }
+  assert.ok(!JSON.stringify(routes).includes('zamir-intake-template'));
+});
+
+test('GET and HEAD move permanently and allow legacy fragments to survive', () => {
+  for (const method of ['GET', 'HEAD']) {
+    const {status, headers, body} = request({}, method);
+    assert.equal(status, 308);
+    assert.equal(headers.location, home);
+    assert.equal(headers['referrer-policy'], 'no-referrer');
+    assert.match(headers['cache-control'], /no-store/);
+    assert.equal(body, undefined);
+    assert.deepEqual(headers['set-cookie'].map(c => c.split('=')[0]), ['__Host-zamir-session','__Host-zamir-login']);
+    for (const cookie of headers['set-cookie']) assert.match(cookie, /=; Path=\/; Max-Age=0; HttpOnly; Secure/);
+  }
+});
+
+test('only a valid agreement ID travels with an old email link', () => {
+  for (const form of [uuid, 'forms-1', 'forms-123456789']) {
+    const query = {form, session: 'return', code: 'unused', state: 'unused', next: 'https://example.org/'};
+    assert.equal(request(query).headers.location, home + '?form=' + form);
+  }
+  assert.equal(request({session: 'return', code: 'unused', publicToken: 'unused'}).headers.location, home);
+});
+
+test('staff sign-in begins a fresh flow at Zamir', () => {
+  const login = home + 'staff.php?session=start';
+  assert.equal(request({session: 'start'}).headers.location, login);
+  assert.equal(request({session: 'start', form: uuid, code: 'unused'}).headers.location, login + '&form=' + uuid);
+});
+
+test('malformed and repeated IDs lead to the invalid link screen', () => {
+  for (const form of ['', 'forms-1234567890', 'forms-1&code=a', [uuid,uuid], 'https://example.org/', uuid + '\r\n']) {
+    assert.equal(request({form, session: 'start'}).headers.location, home + '?form=invalid');
+  }
+});
+
+test('old submissions are never replayed to another origin', () => {
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
+    const {status, headers, body} = request({session:'start', form:uuid}, method);
+    assert.equal(status, 410);
+    assert.equal(headers.location, undefined);
+    assert.ok(JSON.parse(body).error.includes(home));
+    assert.ok(!body.includes(uuid));
+  }
 });
